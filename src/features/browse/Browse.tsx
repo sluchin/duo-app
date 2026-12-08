@@ -22,8 +22,8 @@ export interface BrowseProps {
 /**
  * 例文を閲覧する画面.
  *
- * 英文と和訳の一覧を, 検索語 (英文, 和訳, 番号) で絞れる.
- * 英語だけの音声がある例文には「再生」(英語だけを鳴らす), 音声がある例文には「音声」(「再生」の画面で開く) を出す.
+ * 英文と和訳の一覧を, セクションと検索語 (英文, 和訳, 番号) で絞れる.
+ * 英語だけの音声がある例文には再生マークのボタン (英語だけを鳴らす), 音声がある例文には「音声」(「再生」の画面で開く) を出す.
  *
  * @param props - プロパティ.
  * @returns 画面.
@@ -35,8 +35,16 @@ export function Browse({
   onPlay,
 }: BrowseProps): ReactElement {
   const [query, setQuery] = useState("");
+  const [section, setSection] = useState("");
   const audio = useRef<HTMLAudioElement>(null);
-  const shown = filterSentences(sentences, query);
+  const sections = [...new Set(tracks.map((track) => track.section))].sort(
+    (a, b) => a - b,
+  );
+  const shown = filterSentences(sentences, query).filter(
+    (sentence) =>
+      section === "" ||
+      trackFor(sentence.no, tracks)?.section === Number(section),
+  );
   const clips = new Map(english.map((clip) => [clip.no, clip]));
 
   const playEnglish = (clip: EnglishClip): void => {
@@ -48,6 +56,18 @@ export function Browse({
 
   return (
     <section className="browse">
+      <select
+        aria-label="セクション"
+        value={section}
+        onChange={(event) => setSection(event.target.value)}
+      >
+        <option value="">すべてのセクション</option>
+        {sections.map((number) => (
+          <option key={number} value={number}>
+            セクション {number}
+          </option>
+        ))}
+      </select>
       <input
         type="search"
         aria-label="検索"
@@ -73,7 +93,14 @@ export function Browse({
                     aria-label={`${sentence.no} の英語を再生`}
                     onClick={() => playEnglish(clip)}
                   >
-                    再生
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="16"
+                      height="16"
+                      aria-hidden="true"
+                    >
+                      <path d="M8 5v14l11-7z" fill="currentColor" />
+                    </svg>
                   </button>
                 )}
                 {trackFor(sentence.no, tracks) && (

@@ -37,7 +37,22 @@ describe("Browse", () => {
     expect(screen.queryByText("Take it easy.")).not.toBeInTheDocument();
   });
 
-  it("正常系: 「再生」で、その例文の、英語だけの音声を鳴らすこと", async () => {
+  it("正常系: セクションで絞ること", async () => {
+    renderBrowse();
+    await userEvent.selectOptions(screen.getByLabelText("セクション"), "2");
+    expect(screen.getByText("1 件")).toBeInTheDocument();
+    expect(screen.getByText("Equality is guaranteed.")).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("セクション"), "");
+    expect(screen.getByText("4 件")).toBeInTheDocument();
+  });
+
+  it("境界: 音声の無い例文は、セクションを選ぶと出ないこと", async () => {
+    renderBrowse({ tracks: TRACKS.slice(0, 1) });
+    await userEvent.selectOptions(screen.getByLabelText("セクション"), "1");
+    expect(screen.getByText("2 件")).toBeInTheDocument();
+  });
+
+  it("正常系: 再生マークのボタンで、その例文の、英語だけの音声を鳴らすこと", async () => {
     const { container } = renderBrowse();
     const audio = container.querySelector("audio") as HTMLAudioElement;
     await userEvent.click(
