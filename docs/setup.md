@@ -40,6 +40,7 @@ npm run tauri:dev
 | `npm run tauri:build` | その OS 向けの、配布用のパッケージを作る |
 | `npm run data:import` | 音声 (ogg) を、モノラルの 48kbps に変換して `data/audio/` に置く (ffmpeg が要る) |
 | `npm run data:mobile` | 音声を m4a に変換して、`public/audio/` に置く (モバイル向け。ffmpeg が要る) |
+| `python3 scripts/make-icon.py` | アイコンの元の画像 `src-tauri/app-icon.png` を作る (Pillow が要る)。そのあと `npx tauri icon src-tauri/app-icon.png` で、各 OS のアイコンを作る |
 | `npm run bindings:generate` | Rust のコマンドから、フロントエンドの型 `src/bindings.ts` を作り直す |
 | `npm run test:all` | フロントエンド (Vitest) とバックエンド (`cargo test`) のテスト |
 | `npm run lint:all` | eslint と clippy |
