@@ -20,17 +20,26 @@ function parseName(name) {
   return { section: Number(match[1]), start, end: Number(match[3] ?? match[2]) };
 }
 
+/** ディレクトリと, その下 (セクションごと) の, ファイルの名前と場所を集める. */
+function filesIn(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory()
+      ? filesIn(join(dir, entry.name))
+      : [{ name: entry.name, path: join(dir, entry.name) }],
+  );
+}
+
 rmSync(OUTPUT, { recursive: true, force: true });
 mkdirSync(OUTPUT, { recursive: true });
 
 const tracks = [];
-for (const name of readdirSync(SOURCE).sort()) {
+for (const { name, path } of filesIn(SOURCE).sort((a, b) => a.name.localeCompare(b.name))) {
   const range = parseName(name);
   if (range === null) continue;
   const file = `${String(range.section).padStart(2, "0")}-${range.start}-${range.end}.m4a`;
   execFileSync(
     "ffmpeg",
-    ["-y", "-loglevel", "error", "-i", join(SOURCE, name), "-vn", "-ac", "1", "-c:a", "aac", "-b:a", bitrate, join(OUTPUT, file)],
+    ["-y", "-loglevel", "error", "-i", path, "-vn", "-ac", "1", "-c:a", "aac", "-b:a", bitrate, join(OUTPUT, file)],
     { stdio: "inherit" },
   );
   tracks.push({ ...range, path: `/audio/${file}` });
@@ -48,13 +57,13 @@ rmSync(ENGLISH_OUTPUT, { recursive: true, force: true });
 const clips = [];
 if (existsSync(ENGLISH_SOURCE)) {
   mkdirSync(ENGLISH_OUTPUT, { recursive: true });
-  for (const name of readdirSync(ENGLISH_SOURCE).sort()) {
+  for (const { name, path } of filesIn(ENGLISH_SOURCE).sort((a, b) => a.name.localeCompare(b.name))) {
     const match = /^(\d+)\.ogg$/.exec(name);
     if (match === null) continue;
     const file = `${match[1]}.m4a`;
     execFileSync(
       "ffmpeg",
-      ["-y", "-loglevel", "error", "-i", join(ENGLISH_SOURCE, name), "-vn", "-ac", "1", "-c:a", "aac", "-b:a", bitrate, join(ENGLISH_OUTPUT, file)],
+      ["-y", "-loglevel", "error", "-i", path, "-vn", "-ac", "1", "-c:a", "aac", "-b:a", bitrate, join(ENGLISH_OUTPUT, file)],
       { stdio: "inherit" },
     );
     clips.push({ no: Number(match[1]), path: `/english/${file}` });

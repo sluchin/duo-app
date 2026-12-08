@@ -162,9 +162,11 @@ def align(sentences):
 
 
 def cut(found):
-    """切り分けて、data/english/<番号>.ogg に書く (モノラル)."""
-    os.makedirs(OUTPUT, exist_ok=True)
+    """切り分けて、data/english/<セクション>/<番号>.ogg に書く (モノラル)."""
     for no, (path, begin, finish) in sorted(found.items()):
+        # 復習用の音声のファイル名 (`14 - Section14.ogg`) の先頭が、セクション.
+        section = os.path.basename(path).split(" - ")[0]
+        os.makedirs(os.path.join(OUTPUT, section), exist_ok=True)
         length = finish - begin
         # ogg から直接、切り出して符号化すると、サイズが 3 倍ほどになるので、いったん wav (パイプ) にする.
         decoded = subprocess.run(
@@ -174,7 +176,7 @@ def cut(found):
         ).stdout
         subprocess.run(
             ["ffmpeg", "-y", "-v", "error", "-i", "-", "-c:a", "libvorbis", "-b:a", BITRATE,
-             os.path.join(OUTPUT, f"{no:03d}.ogg")],
+             os.path.join(OUTPUT, section, f"{no:03d}.ogg")],
             input=decoded, check=True,
         )
 

@@ -64,8 +64,11 @@ fn test_parse_track_name() {
 #[test]
 fn test_list_tracks_in_sorts_by_range() {
     let dir = tempfile::tempdir().unwrap();
-    for name in ["02 - 003-004.ogg", "01 - 001-002.ogg", "duo.jpg"] {
-        std::fs::write(dir.path().join(name), b"").unwrap();
+    // セクションごとのディレクトリの下と, 直下の, どちらも読めること.
+    for name in ["02/02 - 003-004.ogg", "01/01 - 001-002.ogg", "duo.jpg"] {
+        let path = dir.path().join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, b"").unwrap();
     }
     let tracks = list_tracks_in(dir.path());
     assert_eq!(tracks.len(), 2);
@@ -82,8 +85,10 @@ fn test_list_tracks_in_sorts_by_range() {
 #[test]
 fn test_list_english_in_sorts_by_number() {
     let dir = tempfile::tempdir().unwrap();
-    for name in ["010.ogg", "002.ogg", "x.ogg", "003.txt"] {
-        std::fs::write(dir.path().join(name), b"").unwrap();
+    for name in ["01/010.ogg", "01/002.ogg", "x.ogg", "01/003.txt"] {
+        let path = dir.path().join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, b"").unwrap();
     }
     let clips = list_english_in(dir.path());
     assert_eq!(clips.len(), 2);

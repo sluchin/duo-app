@@ -142,29 +142,50 @@ pub fn parse_track_name(name: &str) -> Option<(u32, u32, u32)> {
     (start <= end).then_some((section.parse().ok()?, start, end))
 }
 
+/// ディレクトリと, その下のディレクトリ (セクションごと) にある, ファイルの名前と場所を集めます.
+///
+/// # Arguments
+///
+/// * `dir` - 探すディレクトリ.
+///
+/// # Returns
+///
+/// (ファイル名, パス) の一覧. ディレクトリが無いときは, 空.
+fn files_in(dir: &Path) -> Vec<(String, std::path::PathBuf)> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut files = Vec::new();
+    for entry in entries.filter_map(Result::ok) {
+        let path = entry.path();
+        if path.is_dir() {
+            files.extend(files_in(&path));
+        } else if let Ok(name) = entry.file_name().into_string() {
+            files.push((name, path));
+        }
+    }
+    files
+}
+
 /// 音声のディレクトリにある, 音声のファイルを一覧にします.
 ///
 /// # Arguments
 ///
-/// * `dir` - 音声のディレクトリ.
+/// * `dir` - 音声のディレクトリ (セクションごとのディレクトリの下も探す).
 ///
 /// # Returns
 ///
 /// 最初の番号の昇順の一覧. ディレクトリが無いときと, 形の違う名前のファイルは, 含めない.
 pub fn list_tracks_in(dir: &Path) -> Vec<Track> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    let mut tracks: Vec<Track> = entries
-        .filter_map(Result::ok)
-        .filter_map(|entry| {
-            let name = entry.file_name().into_string().ok()?;
+    let mut tracks: Vec<Track> = files_in(dir)
+        .into_iter()
+        .filter_map(|(name, path)| {
             let (section, start, end) = parse_track_name(&name)?;
             Some(Track {
                 section,
                 start,
                 end,
-                path: entry.path().display().to_string(),
+                path: path.display().to_string(),
             })
         })
         .collect();
@@ -176,23 +197,19 @@ pub fn list_tracks_in(dir: &Path) -> Vec<Track> {
 ///
 /// # Arguments
 ///
-/// * `dir` - 英語だけの音声のディレクトリ (`<番号>.ogg`).
+/// * `dir` - 英語だけの音声のディレクトリ (セクションごとのディレクトリの下の `<番号>.ogg`).
 ///
 /// # Returns
 ///
 /// 番号の昇順の一覧. ディレクトリが無いときと, 形の違う名前のファイルは, 含めない.
 pub fn list_english_in(dir: &Path) -> Vec<EnglishClip> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    let mut clips: Vec<EnglishClip> = entries
-        .filter_map(Result::ok)
-        .filter_map(|entry| {
-            let name = entry.file_name().into_string().ok()?;
+    let mut clips: Vec<EnglishClip> = files_in(dir)
+        .into_iter()
+        .filter_map(|(name, path)| {
             let no = name.strip_suffix(".ogg")?.parse().ok()?;
             Some(EnglishClip {
                 no,
-                path: entry.path().display().to_string(),
+                path: path.display().to_string(),
             })
         })
         .collect();

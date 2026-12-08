@@ -38,7 +38,7 @@ npm run tauri:dev
 | :--- | :--- |
 | `npm run tauri:dev` | 開発サーバーを起動して、アプリを開く |
 | `npm run tauri:build` | その OS 向けの、配布用のパッケージを作る |
-| `npm run data:import` | 音声 (ogg) を、モノラルの 48kbps に変換して `data/audio/` に置く (ffmpeg が要る) |
+| `npm run data:import` | 音声 (ogg) を、モノラルの 48kbps に変換して `data/audio/` にセクションごとのディレクトリ (`data/audio/01/` など) に置く (ffmpeg が要る) |
 | `npm run data:mobile` | 音声を m4a に変換して、`public/audio/` と `public/english/` に置く (モバイル向け。ffmpeg が要る) |
 | `python3 scripts/make-icon.py` | アイコンの元の画像 `src-tauri/app-icon.png` を作る (Pillow が要る)。そのあと `npx tauri icon src-tauri/app-icon.png` で、各 OS のアイコンを作る |
 | `npm run bindings:generate` | Rust のコマンドから、フロントエンドの型 `src/bindings.ts` を作り直す |
@@ -119,7 +119,7 @@ ogg は、Windows (WebView2) と Linux (WebKitGTK) の WebView が再生しま�
 
 ### 例文ごとの、英語だけの音声
 
-「閲覧」の「再生」は、`data/english/<番号 (3 桁)>.ogg` を鳴らします。復習用の音声 (英語だけを、例文の順に、セクションごとに 1 ファイルにまとめたもの) を、音声認識で例文ごとに切り分けて作ります。
+「閲覧」の「再生」は、`data/english/<セクション>/<番号 (3 桁)>.ogg` を鳴らします。復習用の音声 (英語だけを、例文の順に、セクションごとに 1 ファイルにまとめたもの) を、音声認識で例文ごとに切り分けて作ります。
 
 ```bash
 pip install faster-whisper
