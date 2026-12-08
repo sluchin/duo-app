@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import {
   audioUrl,
+  listEnglish,
   listSentences,
   listTracks,
   loadProgress,
@@ -23,12 +24,14 @@ describe("tauriApi", () => {
     mockedInvoke.mockResolvedValue([]);
     await listSentences();
     await listTracks();
+    await listEnglish();
     await loadProgress();
     await saveProgress({ records: [] });
     await logFrontendMessage([]);
     expect(mockedInvoke.mock.calls.map(([name]) => name)).toEqual([
       "list_sentences",
       "list_tracks",
+      "list_english",
       "load_progress",
       "save_progress",
       "log_frontend_message",
@@ -73,6 +76,37 @@ describe("tauriApi", () => {
       expect(await listTracks()).toEqual([]);
       vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
       expect(await listTracks()).toEqual([]);
+    });
+  });
+
+  describe("listEnglish (モバイル向けの、英語だけの音声)", () => {
+    const clip = { no: 1, path: "/english/001.m4a" };
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("正常系: バックエンドが空なら、同梱した clips.json を読むこと", async () => {
+      mockedInvoke.mockResolvedValue([]);
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => [clip],
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      expect(await listEnglish()).toEqual([clip]);
+      expect(fetchMock).toHaveBeenCalledWith("/english/clips.json");
+    });
+
+    it("正常系: バックエンドが返せば、clips.json は読まないこと", async () => {
+      mockedInvoke.mockResolvedValue([clip]);
+      const fetchMock = vi.fn();
+      vi.stubGlobal("fetch", fetchMock);
+      expect(await listEnglish()).toEqual([clip]);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("異常系: clips.json が無いときは、空", async () => {
+      mockedInvoke.mockResolvedValue([]);
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+      expect(await listEnglish()).toEqual([]);
     });
   });
 });

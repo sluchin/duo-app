@@ -5,10 +5,12 @@ import { Player } from "./features/player/Player";
 import { Quiz } from "./features/quiz/Quiz";
 import { installLogForwarding } from "./services/logForwarder";
 import {
+  listEnglish,
   listSentences,
   listTracks,
   loadProgress,
   saveProgress,
+  type EnglishClip,
   type Progress,
   type Sentence,
   type Track,
@@ -38,18 +40,22 @@ export default function App(): ReactElement {
   const [tab, setTab] = useState<Tab>("player");
   const [sentences, setSentences] = useState<Sentence[]>([]);
   const [tracks, setTracks] = useState<Track[]>([]);
+  const [english, setEnglish] = useState<EnglishClip[]>([]);
   const [progress, setProgress] = useState<Progress>({ records: [] });
   const [error, setError] = useState<string | null>(null);
   // 「再生」を押した例文の番号 (Player を作り直して, その音声から始める).
   const [playNo, setPlayNo] = useState<number | null>(null);
 
   useEffect(() => {
-    Promise.all([listSentences(), listTracks(), loadProgress()])
-      .then(([loadedSentences, loadedTracks, loadedProgress]) => {
-        setSentences(loadedSentences);
-        setTracks(loadedTracks);
-        setProgress(loadedProgress);
-      })
+    Promise.all([listSentences(), listTracks(), listEnglish(), loadProgress()])
+      .then(
+        ([loadedSentences, loadedTracks, loadedEnglish, loadedProgress]) => {
+          setSentences(loadedSentences);
+          setTracks(loadedTracks);
+          setEnglish(loadedEnglish);
+          setProgress(loadedProgress);
+        },
+      )
       .catch((e: unknown) => {
         logger.error("load failed", e);
         setError(String(e));
@@ -99,7 +105,12 @@ export default function App(): ReactElement {
         />
       )}
       {tab === "browse" && (
-        <Browse sentences={sentences} tracks={tracks} onPlay={playFrom} />
+        <Browse
+          sentences={sentences}
+          tracks={tracks}
+          english={english}
+          onPlay={playFrom}
+        />
       )}
       {tab === "quiz" && (
         <Quiz

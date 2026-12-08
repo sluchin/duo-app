@@ -1,8 +1,8 @@
 //! `duo` のテスト.
 
 use duo_app::duo::{
-    list_tracks_in, load_progress_from, parse_sentences, parse_track_name, progress_path,
-    save_progress_to, Progress, Record,
+    list_english_in, list_tracks_in, load_progress_from, parse_sentences, parse_track_name,
+    progress_path, save_progress_to, Progress, Record,
 };
 
 /// 番号つきの英文と和訳を, タブで分けて読めること (BOM, CRLF, 引用符つきの行を含む).
@@ -76,6 +76,21 @@ fn test_list_tracks_in_sorts_by_range() {
     assert!(tracks[0].path.ends_with("01 - 001-002.ogg"));
     assert_eq!(tracks[1].start, 3);
     assert!(list_tracks_in(&dir.path().join("none")).is_empty());
+}
+
+/// 英語だけの音声を, 番号の昇順に一覧にすること. 形の違う名前と, ディレクトリが無いときは, 含めない.
+#[test]
+fn test_list_english_in_sorts_by_number() {
+    let dir = tempfile::tempdir().unwrap();
+    for name in ["010.ogg", "002.ogg", "x.ogg", "003.txt"] {
+        std::fs::write(dir.path().join(name), b"").unwrap();
+    }
+    let clips = list_english_in(dir.path());
+    assert_eq!(clips.len(), 2);
+    assert_eq!(clips[0].no, 2);
+    assert!(clips[0].path.ends_with("002.ogg"));
+    assert_eq!(clips[1].no, 10);
+    assert!(list_english_in(&dir.path().join("none")).is_empty());
 }
 
 /// 記録を保存して読めること. 無いときと壊れているときは, 空.

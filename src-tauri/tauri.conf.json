@@ -21,7 +21,8 @@
       "assetProtocol": {
         "enable": true,
         "scope": [
-          "$RESOURCE/data/audio/**"
+          "$RESOURCE/data/audio/**",
+          "$RESOURCE/data/english/**"
         ]
       },
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' asset: http://asset.localhost; connect-src ipc: http://ipc.localhost",
@@ -43,7 +44,8 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "../data/audio": "data/audio"
+      "../data/audio": "data/audio",
+      "../data/english": "data/english"
     }
   }
 }

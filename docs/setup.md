@@ -39,7 +39,7 @@ npm run tauri:dev
 | `npm run tauri:dev` | 開発サーバーを起動して、アプリを開く |
 | `npm run tauri:build` | その OS 向けの、配布用のパッケージを作る |
 | `npm run data:import` | 音声 (ogg) を、モノラルの 48kbps に変換して `data/audio/` に置く (ffmpeg が要る) |
-| `npm run data:mobile` | 音声を m4a に変換して、`public/audio/` に置く (モバイル向け。ffmpeg が要る) |
+| `npm run data:mobile` | 音声を m4a に変換して、`public/audio/` と `public/english/` に置く (モバイル向け。ffmpeg が要る) |
 | `python3 scripts/make-icon.py` | アイコンの元の画像 `src-tauri/app-icon.png` を作る (Pillow が要る)。そのあと `npx tauri icon src-tauri/app-icon.png` で、各 OS のアイコンを作る |
 | `npm run bindings:generate` | Rust のコマンドから、フロントエンドの型 `src/bindings.ts` を作り直す |
 | `npm run test:all` | フロントエンド (Vitest) とバックエンド (`cargo test`) のテスト |
@@ -57,7 +57,8 @@ npm run tauri:dev
 duo-app/
 ├── data/                     アプリに同梱するデータ (submodule: duo-data)
 │   ├── sentences.txt         例文 (UTF-8, 1 行に 1 文。英文と和訳をタブで区切る)
-│   └── audio/                音声 (ogg。Git LFS で管理する)
+│   ├── audio/                音声 (ogg。Git LFS で管理する)
+│   └── english/              例文ごとの、英語だけの音声 (`001.ogg` から `560.ogg`。Git LFS で管理する)
 ├── scripts/import-audio.sh   音声の取り込み
 ├── src/                      フロントエンド (React / TypeScript)
 │   ├── App.tsx               タブの切り替えと、データの読み込み
@@ -79,12 +80,13 @@ duo-app/
 | コマンド | 内容 |
 | :--- | :--- |
 | `list_sentences()` | 同梱した `data/sentences.txt` を読んで、例文 (`no`、`english`、`japanese`) を番号の昇順で返す |
+| `list_english()` | 同梱した `data/english/` の音声を、例文の番号 (`no`、`path`) の昇順で返す。音声が無ければ空 |
 | `list_tracks()` | 同梱した `data/audio/` の音声を、読む範囲 (`section`、`start`、`end`、`path`) の順で返す。音声が無ければ空 |
 | `load_progress()` | 暗記テストの記録を返す。無ければ空 |
 | `save_progress(progress)` | 暗記テストの記録を保存する |
 | `log_frontend_message(entries)` | フロントエンドのログを、バックエンドのログへ記録する |
 
-音声は、`convertFileSrc` で作った URL を `<audio>` に渡して再生します。資源の `data/audio/` だけを、アセットプロトコルの対象にしています (`tauri.conf.json` の `assetProtocol.scope`)。
+音声は、`convertFileSrc` で作った URL を `<audio>` に渡して再生します。資源の `data/audio/` と `data/english/` だけを、アセットプロトコルの対象にしています (`tauri.conf.json` の `assetProtocol.scope`)。
 
 新しいコマンドを足すときは、`#[tauri::command]` の後に `#[specta::specta]` を付けて、`src-tauri/src/lib.rs` の `specta_builder` に登録します。そのあと `npm run bindings:generate` で `src/bindings.ts` を作り直し、`src-tauri/build.rs` の `COMMANDS` と `src-tauri/capabilities/default.json` に足します。漏れると、`cargo test` の `test_specta_builder_bindings_up_to_date` か `test_capabilities_allow_every_command` が失敗します。
 
@@ -114,6 +116,19 @@ GitHub Actions の `mobile.yml` を手動で実行すると、Android (APK) と 
 音声は ogg (Vorbis、モノラル、48kbps) です。元の音声 (ステレオ、160kbps) は人の声には大きいので、`npm run data:import` で変換します。変換すると、元の約半分 (236MB から 106MB) になり、Git LFS の転送量も半分になります。ビットレートは、`bash scripts/import-audio.sh duo 32k` のように、第 2 引数で変えられます。
 
 ogg は、Windows (WebView2) と Linux (WebKitGTK) の WebView が再生します。macOS の WebView (WKWebView) は ogg を再生できないので、macOS のデスクトップ版では再生の画面が動きません。Android と iOS は、m4a に変換した音声を使います。
+
+### 例文ごとの、英語だけの音声
+
+「閲覧」の「再生」は、`data/english/<番号 (3 桁)>.ogg` を鳴らします。復習用の音声 (英語だけを、例文の順に、セクションごとに 1 ファイルにまとめたもの) を、音声認識で例文ごとに切り分けて作ります。
+
+```bash
+pip install faster-whisper
+python3 scripts/split-english.py <復習用の音声のディレクトリ>
+```
+
+- 音声認識の結果 (単語と時刻) は、`.cache/asr/` に保存します。2 回目からは、再利用します。
+- 認識した単語を、例文の英文に、セクションの順に合わせます。合わせられなかった例文は、`scripts/split-english.py` の `OVERRIDES` に、手で調べた範囲を書いています。
+- 例文の英文の誤りは、`data/sentences.txt` で直しています (468 番)。
 
 ## ログ
 

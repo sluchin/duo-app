@@ -93,6 +93,12 @@ audio {
   flex: 1;
 }
 
+.sentences li > .actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
 .player .sentences {
   padding-left: 0;
   list-style: decimal inside;

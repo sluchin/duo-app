@@ -22,6 +22,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         .commands(tauri_specta::collect_commands![
             commands::data::list_sentences,
             commands::data::list_tracks,
+            commands::data::list_english,
             commands::progress::load_progress,
             commands::progress::save_progress,
             commands::frontend_log::log_frontend_message,

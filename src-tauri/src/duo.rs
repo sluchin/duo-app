@@ -2,6 +2,7 @@
 //!
 //! 例文は, `data/sentences.txt` (UTF-8, 1 行に 1 文. `<番号>.<英文>` と `<番号>.<和訳>` を, タブで区切る).
 //! 音声は, `data/audio/<セクション> - <始まりの番号>-<終わりの番号>.ogg` (1 文だけのときは `<番号>.ogg`).
+//! 例文ごとの、英語だけの音声は, `data/english/<番号 (3 桁)>.ogg`.
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -29,6 +30,16 @@ pub struct Track {
     pub start: u32,
     /// 範囲の最後の例文の番号 (1 文だけなら, `start` と同じ).
     pub end: u32,
+    /// 音声ファイルの絶対パス.
+    pub path: String,
+}
+
+/// 例文 1 つの, 英語だけの音声.
+#[derive(Serialize, Type, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct EnglishClip {
+    /// 例文の番号.
+    pub no: u32,
     /// 音声ファイルの絶対パス.
     pub path: String,
 }
@@ -159,6 +170,34 @@ pub fn list_tracks_in(dir: &Path) -> Vec<Track> {
         .collect();
     tracks.sort_by_key(|track| track.start);
     tracks
+}
+
+/// 英語だけの音声のディレクトリにある, 音声のファイルを一覧にします.
+///
+/// # Arguments
+///
+/// * `dir` - 英語だけの音声のディレクトリ (`<番号>.ogg`).
+///
+/// # Returns
+///
+/// 番号の昇順の一覧. ディレクトリが無いときと, 形の違う名前のファイルは, 含めない.
+pub fn list_english_in(dir: &Path) -> Vec<EnglishClip> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut clips: Vec<EnglishClip> = entries
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let name = entry.file_name().into_string().ok()?;
+            let no = name.strip_suffix(".ogg")?.parse().ok()?;
+            Some(EnglishClip {
+                no,
+                path: entry.path().display().to_string(),
+            })
+        })
+        .collect();
+    clips.sort_by_key(|clip| clip.no);
+    clips
 }
 
 /// 暗記テストの記録のファイルのパス.

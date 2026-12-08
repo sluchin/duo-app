@@ -9,6 +9,7 @@
     "core:default",
     "allow-list-sentences",
     "allow-list-tracks",
+    "allow-list-english",
     "allow-load-progress",
     "allow-save-progress",
     "allow-log-frontend-message"

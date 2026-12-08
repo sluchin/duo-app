@@ -1,12 +1,15 @@
-// Android と iOS 向けのビルドの前に, 音声 (ogg) を m4a (AAC) に変換して, フロントエンドの資源 (public/audio) に置く.
+// Android と iOS 向けのビルドの前に, 音声 (ogg) を m4a (AAC) に変換して, フロントエンドの資源 (public/audio と public/english) に置く.
 // iOS の WebView は ogg を再生できず, Android と iOS は, 同梱した資源を Rust から読めないため.
 // 使い方: node scripts/prepare-mobile-audio.mjs [ビットレート (既定 48k)]  (ffmpeg が要る)
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const SOURCE = "data/audio";
 const OUTPUT = "public/audio";
+// 例文ごとの、英語だけの音声 (`001.ogg`).
+const ENGLISH_SOURCE = "data/english";
+const ENGLISH_OUTPUT = "public/english";
 const bitrate = process.argv[2] ?? "48k";
 
 /** `01 - 001-002.ogg` から, セクションと範囲を取り出す. 形が違えば null. */
@@ -39,3 +42,24 @@ if (tracks.length === 0) {
 tracks.sort((a, b) => a.start - b.start);
 writeFileSync(join(OUTPUT, "tracks.json"), JSON.stringify(tracks));
 console.log(`${tracks.length} 個の音声を ${OUTPUT} に置いた (${bitrate})`);
+
+// 例文ごとの、英語だけの音声 (`001.ogg`) を, 同じように変換する. 無ければ, 飛ばす.
+rmSync(ENGLISH_OUTPUT, { recursive: true, force: true });
+const clips = [];
+if (existsSync(ENGLISH_SOURCE)) {
+  mkdirSync(ENGLISH_OUTPUT, { recursive: true });
+  for (const name of readdirSync(ENGLISH_SOURCE).sort()) {
+    const match = /^(\d+)\.ogg$/.exec(name);
+    if (match === null) continue;
+    const file = `${match[1]}.m4a`;
+    execFileSync(
+      "ffmpeg",
+      ["-y", "-loglevel", "error", "-i", join(ENGLISH_SOURCE, name), "-vn", "-ac", "1", "-c:a", "aac", "-b:a", bitrate, join(ENGLISH_OUTPUT, file)],
+      { stdio: "inherit" },
+    );
+    clips.push({ no: Number(match[1]), path: `/english/${file}` });
+  }
+  clips.sort((a, b) => a.no - b.no);
+  writeFileSync(join(ENGLISH_OUTPUT, "clips.json"), JSON.stringify(clips));
+}
+console.log(`${clips.length} 個の、英語だけの音声を ${ENGLISH_OUTPUT} に置いた`);

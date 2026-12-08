@@ -27,6 +27,20 @@ export const commands = {
 	 */
 	listTracks: () => __TAURI_INVOKE<Track[]>("list_tracks"),
 	/**
+	 *  例文ごとの、英語だけの音声のファイルを, 番号の昇順で返します (デスクトップ).
+	 * 
+	 *  Android と iOS では, 同梱した資源を読めないので, 空になります (フロントエンドが, `english/clips.json` から読みます).
+	 * 
+	 *  # Arguments
+	 * 
+	 *  * `app` - アプリのハンドル.
+	 * 
+	 *  # Returns
+	 * 
+	 *  音声の一覧 (同梱していなければ, 空).
+	 */
+	listEnglish: () => __TAURI_INVOKE<EnglishClip[]>("list_english"),
+	/**
 	 *  暗記テストの記録を返します.
 	 * 
 	 *  # Arguments
@@ -69,6 +83,14 @@ export const commands = {
 };
 
 /* Types */
+/**  例文 1 つの, 英語だけの音声. */
+export type EnglishClip = {
+	/**  例文の番号. */
+	no: number,
+	/**  音声ファイルの絶対パス. */
+	path: string,
+};
+
 /**  フロントエンドから送られる, 1 件のログ. */
 export type FrontendLogEntry = {
 	/**  ログの重大度. */

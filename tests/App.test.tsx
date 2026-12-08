@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { invoke } from "@tauri-apps/api/core";
 import App from "@/App";
-import { EMPTY, SENTENCES, TRACKS } from "./fixtures";
+import { EMPTY, ENGLISH, SENTENCES, TRACKS } from "./fixtures";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -17,6 +17,7 @@ function mockBackend(overrides: Record<string, () => unknown> = {}): void {
   const results: Record<string, () => unknown> = {
     list_sentences: () => SENTENCES,
     list_tracks: () => TRACKS,
+    list_english: () => ENGLISH,
     load_progress: () => EMPTY,
     save_progress: () => null,
     log_frontend_message: () => null,
@@ -41,12 +42,12 @@ describe("App", () => {
     );
   });
 
-  it("正常系: 閲覧で「再生」を押すと、その音声の再生へ移ること", async () => {
+  it("正常系: 閲覧で「音声」を押すと、その音声の再生へ移ること", async () => {
     mockBackend();
     render(<App />);
     await userEvent.click(screen.getByRole("tab", { name: "閲覧" }));
     await userEvent.click(
-      await screen.findByRole("button", { name: "4 を再生" }),
+      await screen.findByRole("button", { name: "4 の音声を開く" }),
     );
     expect(screen.getByRole("tab", { name: "再生" })).toHaveAttribute(
       "aria-selected",

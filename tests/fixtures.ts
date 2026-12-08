@@ -1,4 +1,9 @@
-import type { Progress, Sentence, Track } from "@/services/tauriApi";
+import type {
+  EnglishClip,
+  Progress,
+  Sentence,
+  Track,
+} from "@/services/tauriApi";
 
 /** テスト用の例文 (1 から 4). */
 export const SENTENCES: Sentence[] = [
@@ -21,6 +26,12 @@ export const TRACKS: Track[] = [
   { section: 1, start: 1, end: 2, path: "/data/audio/01 - 001-002.ogg" },
   { section: 2, start: 3, end: 3, path: "/data/audio/02 - 003.ogg" },
   { section: 3, start: 4, end: 4, path: "/data/audio/03 - 004.ogg" },
+];
+
+/** テスト用の、英語だけの音声 (1 と 3). */
+export const ENGLISH: EnglishClip[] = [
+  { no: 1, path: "/data/english/001.ogg" },
+  { no: 3, path: "/data/english/003.ogg" },
 ];
 
 /** 空の記録. */

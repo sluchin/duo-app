@@ -54,6 +54,10 @@ tarpaulin-report.html
 
 # モバイル向けに変換した音声 (npm run data:mobile)
 /public/audio/
+/public/english/
 
 # Gradle のラッパー (Android のビルドに要る)
 !/src-tauri/gen/android/gradle/wrapper/gradle-wrapper.jar
+
+# 音声認識のキャッシュ (scripts/split-english.py)
+/.cache/

@@ -2,7 +2,7 @@
 //!
 //! 例文は実行ファイルに埋め込み, 音声は, アプリに同梱した資源 (`data/audio/`) から読みます.
 
-use crate::duo::{list_tracks_in, parse_sentences, Sentence, Track};
+use crate::duo::{list_english_in, list_tracks_in, parse_sentences, EnglishClip, Sentence, Track};
 use tauri::{AppHandle, Manager};
 
 /// 例文のファイルの中身 (実行ファイルに埋め込む. Android と iOS では, 同梱した資源を `std::fs` で読めないため).
@@ -45,4 +45,22 @@ pub fn list_sentences() -> Result<Vec<Sentence>, String> {
 #[specta::specta]
 pub fn list_tracks(app: AppHandle) -> Result<Vec<Track>, String> {
     Ok(list_tracks_in(&data_dir(&app)?.join("audio")))
+}
+
+/// 例文ごとの、英語だけの音声のファイルを, 番号の昇順で返します (デスクトップ).
+///
+/// Android と iOS では, 同梱した資源を読めないので, 空になります (フロントエンドが, `english/clips.json` から読みます).
+///
+/// # Arguments
+///
+/// * `app` - アプリのハンドル.
+///
+/// # Returns
+///
+/// 音声の一覧 (同梱していなければ, 空).
+#[cfg(not(tarpaulin_include))]
+#[tauri::command(async)]
+#[specta::specta]
+pub fn list_english(app: AppHandle) -> Result<Vec<EnglishClip>, String> {
+    Ok(list_english_in(&data_dir(&app)?.join("english")))
 }

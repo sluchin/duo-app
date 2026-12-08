@@ -1,9 +1,16 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { commands } from "../bindings";
-import type { FrontendLogEntry, Progress, Sentence, Track } from "../bindings";
+import type {
+  EnglishClip,
+  FrontendLogEntry,
+  Progress,
+  Sentence,
+  Track,
+} from "../bindings";
 
 export { commands };
 export type {
+  EnglishClip,
   FrontendLogEntry,
   LogLevel,
   Progress,
@@ -20,6 +27,26 @@ export function listSentences(): Promise<Sentence[]> {
   return commands.listSentences();
 }
 
+/** フロントエンドの資源に同梱した音声の一覧 (Android と iOS 向けのビルドが作る). */
+const BUNDLED_TRACKS_URL = "/audio/tracks.json";
+/** フロントエンドの資源に同梱した、英語だけの音声の一覧 (Android と iOS 向けのビルドが作る). */
+const BUNDLED_ENGLISH_URL = "/english/clips.json";
+
+/**
+ * フロントエンドの資源から、音声の一覧 (JSON) を読みます.
+ *
+ * @param url - 一覧の URL.
+ * @returns 音声の一覧. 同梱していない (または読めない) ときは空.
+ */
+async function fetchBundled<T>(url: string): Promise<T[]> {
+  try {
+    const response = await fetch(url);
+    return response.ok ? ((await response.json()) as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 /**
  * 同梱した音声の一覧を取得します.
  *
@@ -27,24 +54,19 @@ export function listSentences(): Promise<Sentence[]> {
  */
 export async function listTracks(): Promise<Track[]> {
   const tracks = await commands.listTracks();
-  return tracks.length > 0 ? tracks : fetchBundledTracks();
+  return tracks.length > 0 ? tracks : fetchBundled<Track>(BUNDLED_TRACKS_URL);
 }
 
-/** フロントエンドの資源に同梱した音声の一覧 (Android と iOS 向けのビルドが作る). */
-const BUNDLED_TRACKS_URL = "/audio/tracks.json";
-
 /**
- * フロントエンドの資源 (`audio/tracks.json`) から、音声の一覧を読みます.
+ * 例文ごとの、英語だけの音声の一覧を取得します.
  *
- * @returns 音声の一覧. 同梱していない (または読めない) ときは空.
+ * @returns 番号の昇順の音声 (同梱していなければ空).
  */
-async function fetchBundledTracks(): Promise<Track[]> {
-  try {
-    const response = await fetch(BUNDLED_TRACKS_URL);
-    return response.ok ? ((await response.json()) as Track[]) : [];
-  } catch {
-    return [];
-  }
+export async function listEnglish(): Promise<EnglishClip[]> {
+  const clips = await commands.listEnglish();
+  return clips.length > 0
+    ? clips
+    : fetchBundled<EnglishClip>(BUNDLED_ENGLISH_URL);
 }
 
 /**
