@@ -131,7 +131,11 @@ jobs:
       pages: write
       id-token: write
     steps:
+      # cargo doc が, データ (submodule の duo-data) を読むので, 取得する.
       - uses: actions/checkout@v7
+        with:
+          submodules: true
+          token: ${{ secrets.DUO_DATA_TOKEN }}
 
       # Node.jsのセットアップ（npmを使うため）
       - name: Setup Node.js
