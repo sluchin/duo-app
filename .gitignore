@@ -61,3 +61,6 @@ tarpaulin-report.html
 
 # 音声認識のキャッシュ (scripts/split-english.py)
 /.cache/
+
+# Python のキャッシュ
+__pycache__/
