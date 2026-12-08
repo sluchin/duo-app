@@ -1,0 +1,59 @@
+# Compiled class file
+*.class
+
+# Log file
+*.log
+
+# BlueJ files
+*.ctxt
+
+# Mobile Tools for Java (J2ME)
+.mtj.tmp/
+
+# Package Files #
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
+hs_err_pid*
+replay_pid*
+
+# Kotlin Gradle plugin data, see https://kotlinlang.org/docs/whatsnew20.html#new-directory-for-kotlin-data-in-gradle-projects
+.kotlin/
+# 取り込み元の音声 (音声は Git LFS で data/audio に置く。`npm run data:import`)。
+/duo/
+
+# Node.js
+node_modules
+dist
+dist-ssr
+*.local
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+
+# coverage
+coverage/
+tarpaulin-report.html
+*.profraw
+
+# Rust
+/src-tauri/target/
+
+# Claude Code のローカル設定
+.claude/settings.local.json
+
+# TypeDoc の出力 (npm run doc:fe)
+/docs/fe/
+
+# モバイル向けに変換した音声 (npm run data:mobile)
+/public/audio/
+
+# Gradle のラッパー (Android のビルドに要る)
+!/src-tauri/gen/android/gradle/wrapper/gradle-wrapper.jar

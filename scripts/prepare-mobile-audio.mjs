@@ -1,0 +1,41 @@
+// Android と iOS 向けのビルドの前に, 音声 (ogg) を m4a (AAC) に変換して, フロントエンドの資源 (public/audio) に置く.
+// iOS の WebView は ogg を再生できず, Android と iOS は, 同梱した資源を Rust から読めないため.
+// 使い方: node scripts/prepare-mobile-audio.mjs [ビットレート (既定 48k)]  (ffmpeg が要る)
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const SOURCE = "data/audio";
+const OUTPUT = "public/audio";
+const bitrate = process.argv[2] ?? "48k";
+
+/** `01 - 001-002.ogg` から, セクションと範囲を取り出す. 形が違えば null. */
+function parseName(name) {
+  const match = /^(\d+) - (\d+)(?:-(\d+))?\.ogg$/.exec(name);
+  if (match === null) return null;
+  const start = Number(match[2]);
+  return { section: Number(match[1]), start, end: Number(match[3] ?? match[2]) };
+}
+
+rmSync(OUTPUT, { recursive: true, force: true });
+mkdirSync(OUTPUT, { recursive: true });
+
+const tracks = [];
+for (const name of readdirSync(SOURCE).sort()) {
+  const range = parseName(name);
+  if (range === null) continue;
+  const file = `${String(range.section).padStart(2, "0")}-${range.start}-${range.end}.m4a`;
+  execFileSync(
+    "ffmpeg",
+    ["-y", "-loglevel", "error", "-i", join(SOURCE, name), "-vn", "-ac", "1", "-c:a", "aac", "-b:a", bitrate, join(OUTPUT, file)],
+    { stdio: "inherit" },
+  );
+  tracks.push({ ...range, path: `/audio/${file}` });
+}
+if (tracks.length === 0) {
+  console.error(`音声 (ogg) が見つからない: ${SOURCE}`);
+  process.exit(1);
+}
+tracks.sort((a, b) => a.start - b.start);
+writeFileSync(join(OUTPUT, "tracks.json"), JSON.stringify(tracks));
+console.log(`${tracks.length} 個の音声を ${OUTPUT} に置いた (${bitrate})`);

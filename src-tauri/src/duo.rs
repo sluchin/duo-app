@@ -1,0 +1,209 @@
+//! DUO 3.0 の例文と音声のファイルを読むモジュール (Tauri に依存しない).
+//!
+//! 例文は, `data/sentences.txt` (UTF-8, 1 行に 1 文. `<番号>.<英文>` と `<番号>.<和訳>` を, タブで区切る).
+//! 音声は, `data/audio/<セクション> - <始まりの番号>-<終わりの番号>.ogg` (1 文だけのときは `<番号>.ogg`).
+
+use serde::{Deserialize, Serialize};
+use specta::Type;
+use std::path::Path;
+
+/// 例文 1 つ.
+#[derive(Serialize, Type, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct Sentence {
+    /// 例文の番号 (1 から 560).
+    pub no: u32,
+    /// 英文.
+    pub english: String,
+    /// 和訳.
+    pub japanese: String,
+}
+
+/// 音声のファイル 1 つが読む, 例文の範囲.
+#[derive(Serialize, Type, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct Track {
+    /// セクションの番号 (ファイル名の先頭).
+    pub section: u32,
+    /// 範囲の最初の例文の番号.
+    pub start: u32,
+    /// 範囲の最後の例文の番号 (1 文だけなら, `start` と同じ).
+    pub end: u32,
+    /// 音声ファイルの絶対パス.
+    pub path: String,
+}
+
+/// 例文 1 つの, 暗記テストの記録.
+#[derive(Serialize, Deserialize, Type, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct Record {
+    /// 例文の番号.
+    pub no: u32,
+    /// 覚えていた回数.
+    pub correct: u32,
+    /// 覚えていなかった回数.
+    pub wrong: u32,
+}
+
+/// 暗記テストの記録 (例文の番号の昇順).
+#[derive(Serialize, Deserialize, Type, Debug, Clone, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct Progress {
+    /// 例文ごとの記録.
+    pub records: Vec<Record>,
+}
+
+/// 前に付いた番号 (`12.`. 番号のあとの `.` は無くてもよく, 番号の前に `.` があってもよい) を外します.
+///
+/// # Arguments
+///
+/// * `field` - 番号つきの文 (CSV の引用符で囲まれていてもよい).
+///
+/// # Returns
+///
+/// `(番号, 文)`. 番号が読めなければ, `None`.
+fn split_number(field: &str) -> Option<(u32, String)> {
+    let field = field.trim();
+    // CSV の引用符 (`"..."`, 中の `"` は `""`) を外す.
+    let text = match field.strip_prefix('"').and_then(|f| f.strip_suffix('"')) {
+        Some(inner) => inner.replace("\"\"", "\""),
+        None => field.to_string(),
+    };
+    // 番号のあとの `.` は, 無いデータもある (`8"Natto" smells ...`).
+    let text = text.trim_start_matches(['.', ' ']);
+    let digits = text.chars().take_while(char::is_ascii_digit).count();
+    let (number, rest) = text.split_at(digits);
+    let rest = rest.strip_prefix('.').unwrap_or(rest);
+    Some((number.parse().ok()?, rest.trim().to_string()))
+}
+
+/// 例文のファイルの中身を読みます.
+///
+/// # Arguments
+///
+/// * `text` - ファイルの中身 (先頭の BOM と, CRLF があってもよい).
+///
+/// # Returns
+///
+/// 番号の昇順の例文. 空の行は飛ばす. 読めない行があれば, [`Err`] (行の番号つき).
+pub fn parse_sentences(text: &str) -> Result<Vec<Sentence>, String> {
+    let text = text.trim_start_matches('\u{feff}');
+    let mut sentences = Vec::new();
+    for (index, line) in text.lines().enumerate() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let parsed = line.split_once('\t').and_then(|(english, japanese)| {
+            Some((split_number(english)?, split_number(japanese)?))
+        });
+        let Some(((no, english), (_, japanese))) = parsed else {
+            return Err(format!("Could not read the line {}: {line:?}", index + 1));
+        };
+        sentences.push(Sentence {
+            no,
+            english,
+            japanese,
+        });
+    }
+    sentences.sort_by_key(|sentence| sentence.no);
+    Ok(sentences)
+}
+
+/// 音声のファイル名から, 読む範囲を取り出します.
+///
+/// # Arguments
+///
+/// * `name` - ファイル名 (`01 - 001-002.ogg`, `05 - 009.ogg`).
+///
+/// # Returns
+///
+/// `(セクション, 最初の番号, 最後の番号)`. 形が違うファイル名は, `None`.
+pub fn parse_track_name(name: &str) -> Option<(u32, u32, u32)> {
+    let stem = name.strip_suffix(".ogg")?;
+    let (section, range) = stem.split_once(" - ")?;
+    let (start, end) = match range.split_once('-') {
+        Some((start, end)) => (start.parse().ok()?, end.parse().ok()?),
+        None => {
+            let number = range.parse().ok()?;
+            (number, number)
+        }
+    };
+    (start <= end).then_some((section.parse().ok()?, start, end))
+}
+
+/// 音声のディレクトリにある, 音声のファイルを一覧にします.
+///
+/// # Arguments
+///
+/// * `dir` - 音声のディレクトリ.
+///
+/// # Returns
+///
+/// 最初の番号の昇順の一覧. ディレクトリが無いときと, 形の違う名前のファイルは, 含めない.
+pub fn list_tracks_in(dir: &Path) -> Vec<Track> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut tracks: Vec<Track> = entries
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let name = entry.file_name().into_string().ok()?;
+            let (section, start, end) = parse_track_name(&name)?;
+            Some(Track {
+                section,
+                start,
+                end,
+                path: entry.path().display().to_string(),
+            })
+        })
+        .collect();
+    tracks.sort_by_key(|track| track.start);
+    tracks
+}
+
+/// 暗記テストの記録のファイルのパス.
+///
+/// # Arguments
+///
+/// * `data_dir` - アプリのデータディレクトリ.
+///
+/// # Returns
+///
+/// `<data_dir>/progress.json`.
+pub fn progress_path(data_dir: &Path) -> std::path::PathBuf {
+    data_dir.join("progress.json")
+}
+
+/// 暗記テストの記録を読みます.
+///
+/// # Arguments
+///
+/// * `data_dir` - アプリのデータディレクトリ.
+///
+/// # Returns
+///
+/// 記録. ファイルが無い, または読めないときは, 空の記録.
+pub fn load_progress_from(data_dir: &Path) -> Progress {
+    std::fs::read_to_string(progress_path(data_dir))
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default()
+}
+
+/// 暗記テストの記録を保存します.
+///
+/// # Arguments
+///
+/// * `data_dir` - アプリのデータディレクトリ (無ければ作る).
+/// * `progress` - 保存する記録.
+///
+/// # Returns
+///
+/// 書けなければ, [`Err`] (理由).
+pub fn save_progress_to(data_dir: &Path, progress: &Progress) -> Result<(), String> {
+    std::fs::create_dir_all(data_dir)
+        .map_err(|e| format!("Could not create {}: {e}", data_dir.display()))?;
+    let text = serde_json::to_string_pretty(progress).map_err(|e| e.to_string())?;
+    let path = progress_path(data_dir);
+    std::fs::write(&path, text).map_err(|e| format!("Could not write {}: {e}", path.display()))
+}

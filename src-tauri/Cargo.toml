@@ -1,0 +1,42 @@
+[package]
+name = "duo-app"
+version = "0.1.0"
+description = "DUO 3.0 の音声の再生、例文の閲覧、暗記テストのアプリ"
+authors = ["Tetsuya Higashi"]
+edition = "2021"
+
+[lib]
+# Windows では, ライブラリの名前が実行ファイルの名前と衝突しないようにする (https://github.com/rust-lang/cargo/issues/8519).
+name = "duo_app"
+path = "src/lib.rs"
+# モバイル (Android: cdylib, iOS: staticlib) と, デスクトップ (rlib) のどちらにもビルドする.
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dirs = "7.0"
+log = { version = "0.4.34", features = ["kv"] }
+env_logger = "0.11"
+chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
+specta = { version = "=2.0.0-rc.26", features = ["derive"] }
+specta-typescript = "0.0.13"
+tauri-specta = { version = "=2.0.0-rc.26", features = ["typescript"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(tarpaulin_include)'] }
+
+[dev-dependencies]
+tempfile = "3.27.0"
+tauri = { version = "2", features = ["test"] }

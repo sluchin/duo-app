@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capability for the main window",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "allow-list-sentences",
+    "allow-list-tracks",
+    "allow-load-progress",
+    "allow-save-progress",
+    "allow-log-frontend-message"
+  ]
+}

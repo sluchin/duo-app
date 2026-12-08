@@ -1,0 +1,123 @@
+//! `duo` のテスト.
+
+use duo_app::duo::{
+    list_tracks_in, load_progress_from, parse_sentences, parse_track_name, progress_path,
+    save_progress_to, Progress, Record,
+};
+
+/// 番号つきの英文と和訳を, タブで分けて読めること (BOM, CRLF, 引用符つきの行を含む).
+#[test]
+fn test_parse_sentences_reads_the_numbered_lines() {
+    let text = "\u{feff}2.Take it easy.\t2.気楽にいこう。\r\n\r\n\"1.Hello, \"\"world\"\".\"\t1.こんにちは。\r\n";
+    let sentences = parse_sentences(text).unwrap();
+    assert_eq!(sentences.len(), 2);
+    assert_eq!(sentences[0].no, 1);
+    assert_eq!(sentences[0].english, "Hello, \"world\".");
+    assert_eq!(sentences[0].japanese, "こんにちは。");
+    assert_eq!(sentences[1].no, 2);
+    assert_eq!(sentences[1].english, "Take it easy.");
+}
+
+/// 番号のあとの `.` が無い行 (元のデータにある) も読めること.
+#[test]
+fn test_parse_sentences_accepts_a_missing_dot() {
+    let sentences = parse_sentences("\"8\"\"Natto\"\" smells.\"\t8.納豆。").unwrap();
+    assert_eq!(sentences[0].no, 8);
+    assert_eq!(sentences[0].english, "\"Natto\" smells.");
+    // 番号の前に `.` がある行 (元のデータにある).
+    let sentences = parse_sentences("\".69While I ran.\"\t69.走った。").unwrap();
+    assert_eq!(
+        (sentences[0].no, sentences[0].english.as_str()),
+        (69, "While I ran.")
+    );
+}
+
+/// 読めない行があると, 行の番号つきで失敗すること.
+#[test]
+fn test_parse_sentences_rejects_a_broken_line() {
+    for text in ["1.only english", "x.a\t1.b", "1.a\tb"] {
+        let error = parse_sentences(text).unwrap_err();
+        assert!(error.contains("line 1"), "{error}");
+    }
+    assert!(parse_sentences("").unwrap().is_empty());
+}
+
+/// 音声のファイル名から, セクションと範囲を読めること.
+#[test]
+fn test_parse_track_name() {
+    assert_eq!(parse_track_name("01 - 001-002.ogg"), Some((1, 1, 2)));
+    assert_eq!(parse_track_name("15 - 240.ogg"), Some((15, 240, 240)));
+    for name in [
+        "duo.jpg",
+        "duo_kiso.m3u",
+        "01 - 003-002.ogg",
+        "xx - 001.ogg",
+        "01 - a-b.ogg",
+        "01 - x.ogg",
+        "01.ogg",
+    ] {
+        assert_eq!(parse_track_name(name), None, "{name}");
+    }
+}
+
+/// 音声のディレクトリから, 範囲の順の一覧を作れること. 形の違うファイルと, 無いディレクトリは空.
+#[test]
+fn test_list_tracks_in_sorts_by_range() {
+    let dir = tempfile::tempdir().unwrap();
+    for name in ["02 - 003-004.ogg", "01 - 001-002.ogg", "duo.jpg"] {
+        std::fs::write(dir.path().join(name), b"").unwrap();
+    }
+    let tracks = list_tracks_in(dir.path());
+    assert_eq!(tracks.len(), 2);
+    assert_eq!(
+        (tracks[0].section, tracks[0].start, tracks[0].end),
+        (1, 1, 2)
+    );
+    assert!(tracks[0].path.ends_with("01 - 001-002.ogg"));
+    assert_eq!(tracks[1].start, 3);
+    assert!(list_tracks_in(&dir.path().join("none")).is_empty());
+}
+
+/// 記録を保存して読めること. 無いときと壊れているときは, 空.
+#[test]
+fn test_progress_round_trip() {
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(load_progress_from(dir.path()), Progress::default());
+    let progress = Progress {
+        records: vec![Record {
+            no: 3,
+            correct: 2,
+            wrong: 1,
+        }],
+    };
+    let nested = dir.path().join("a/b");
+    save_progress_to(&nested, &progress).unwrap();
+    assert_eq!(load_progress_from(&nested), progress);
+    std::fs::write(progress_path(&nested), "{broken").unwrap();
+    assert_eq!(load_progress_from(&nested), Progress::default());
+}
+
+/// 書けないときは, 失敗すること.
+#[test]
+fn test_save_progress_fails_when_the_directory_is_a_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("file");
+    std::fs::write(&file, b"").unwrap();
+    assert!(save_progress_to(&file, &Progress::default()).is_err());
+    // 記録のファイルの場所が, ディレクトリのとき.
+    let blocked = dir.path().join("blocked");
+    std::fs::create_dir_all(progress_path(&blocked)).unwrap();
+    assert!(save_progress_to(&blocked, &Progress::default()).is_err());
+}
+
+/// 同梱する例文 (`data/sentences.txt`) が, 1 から 560 まで読めること.
+#[test]
+fn test_bundled_sentences_cover_one_to_560() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/sentences.txt");
+    let sentences = parse_sentences(&std::fs::read_to_string(path).unwrap()).unwrap();
+    assert_eq!(sentences.len(), 560);
+    for (index, sentence) in sentences.iter().enumerate() {
+        assert_eq!(sentence.no as usize, index + 1);
+        assert!(!sentence.english.is_empty() && !sentence.japanese.is_empty());
+    }
+}

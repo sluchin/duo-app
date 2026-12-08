@@ -1,0 +1,146 @@
+:root {
+  font-family: system-ui, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  line-height: 1.5;
+  color: #1f2328;
+  background: #f6f8fa;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color: #e6edf3;
+    background: #0d1117;
+  }
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 12px 16px 32px;
+}
+
+nav {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #8884;
+}
+
+button,
+select,
+input[type="search"] {
+  padding: 6px 12px;
+  font: inherit;
+  color: inherit;
+  background: #8881;
+  border: 1px solid #8886;
+  border-radius: 4px;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+nav button {
+  border-bottom-color: transparent;
+  border-radius: 4px 4px 0 0;
+}
+
+nav button[aria-selected="true"] {
+  font-weight: bold;
+  background: #0969da22;
+  border-bottom-color: #0969da;
+}
+
+.player-controls,
+.player-options,
+.ranges,
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+audio {
+  width: 100%;
+  margin: 8px 0;
+}
+
+.sentences {
+  padding: 0;
+  list-style: none;
+}
+
+.sentences li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 8px 0;
+  border-bottom: 1px solid #8883;
+}
+
+.sentences li > div {
+  flex: 1;
+}
+
+.player .sentences {
+  padding-left: 0;
+  list-style: decimal inside;
+}
+
+.no {
+  min-width: 2.5em;
+  color: #8b949e;
+  text-align: right;
+}
+
+.english {
+  margin: 0;
+  font-weight: 600;
+}
+
+.japanese {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.question {
+  font-size: 1.25rem;
+}
+
+.answer {
+  font-size: 1.15rem;
+}
+
+.count {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.empty {
+  padding: 24px 0;
+  text-align: center;
+}
+
+[role="alert"] {
+  padding: 8px 12px;
+  color: #cf222e;
+  border: 1px solid #cf222e;
+  border-radius: 4px;
+}
+
+button.secondary {
+  margin-top: 16px;
+  background: transparent;
+}

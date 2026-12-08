@@ -1,0 +1,133 @@
+name: Mobile
+
+# Android と iOS のアプリを作る. 手動実行だけ (Actions タブの「Mobile」から「Run workflow」).
+# 音声 (Git LFS の ogg) を取得して, ffmpeg で m4a に変換し, フロントエンドの資源に入れてからビルドする (`npm run data:mobile`).
+# 署名はしない. Android は debug の鍵で署名した APK (端末に入れて試せる). iOS は署名なしのビルドの確認だけ.
+on:
+  workflow_dispatch:
+    inputs:
+      android:
+        description: 'Android (APK)'
+        type: boolean
+        default: true
+      ios:
+        description: 'iOS (署名なしのビルド)'
+        type: boolean
+        default: true
+
+# 同じブランチで新しい実行が始まったら, 古い実行を取り消す.
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    if: ${{ inputs.android }}
+    runs-on: ubuntu-26.04
+    steps:
+      # データ (submodule の duo-data. private なので token が要る) と、音声 (Git LFS) を取得する.
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+          submodules: true
+          token: ${{ secrets.DUO_DATA_TOKEN }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Rust Cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # Android の NDK を入れる (SDK は, ランナーに入っている).
+      - name: Install the Android NDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      # ogg を m4a に変換して, public/audio に置く.
+      - name: Prepare the audio for mobile
+        run: npm run data:mobile
+
+      - name: Build the APK
+        run: npx tauri android build --debug --apk --target aarch64 --ci
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: duo-app-android-${{ github.sha }}
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          retention-days: 14
+
+  ios:
+    if: ${{ inputs.ios }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+          submodules: true
+          token: ${{ secrets.DUO_DATA_TOKEN }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+
+      - name: Rust Cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install ffmpeg
+        run: brew install ffmpeg
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Prepare the audio for mobile
+        run: npm run data:mobile
+
+      # Xcode のプロジェクト (src-tauri/gen/apple) は, macOS でないと作れないので, ここで作る.
+      - name: Initialize the Xcode project
+        run: npx tauri ios init --ci
+
+      # 署名なしで, シミュレーター向けにビルドする.
+      - name: Build for the simulator
+        run: npx tauri ios build --debug --target aarch64-sim --ci
+
+      - name: Upload the app
+        uses: actions/upload-artifact@v7
+        with:
+          name: duo-app-ios-sim-${{ github.sha }}
+          path: src-tauri/gen/apple/build/**/*.app
+          retention-days: 14

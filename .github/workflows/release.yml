@@ -1,0 +1,148 @@
+name: Release
+
+on:
+  push:
+    tags:
+      # 全 OS: v0.1.0. 1 つの OS だけ: v0.1.0-linux, v0.1.0-windows, v0.1.0-macos (OS ごとに別のリリースになる).
+      - 'v*'
+  # 手動実行. タグを打たずにビルドし, 成果物を Actions の Artifacts からダウンロードできる. OS を選べる.
+  workflow_dispatch:
+    inputs:
+      linux:
+        description: 'Linux (deb / rpm / AppImage)'
+        type: boolean
+        default: true
+      windows:
+        description: 'Windows (msi / nsis / exe)'
+        type: boolean
+        default: true
+      macos:
+        description: 'macOS (dmg / app)'
+        type: boolean
+        default: true
+
+jobs:
+  # ビルドする OS を決めて, ビルドの組み合わせにする. 音声 (Git LFS) の転送量を, OS ごとに分けて抑えるため.
+  plan:
+    runs-on: ubuntu-26.04
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - id: matrix
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          LINUX: ${{ inputs.linux }}
+          WINDOWS: ${{ inputs.windows }}
+          MACOS: ${{ inputs.macos }}
+        run: |
+          # タグのときは, 末尾の -linux / -windows / -macos で OS を決める (無ければ全部).
+          if [ "$EVENT" != workflow_dispatch ]; then
+            LINUX=false WINDOWS=false MACOS=false
+            case "$REF_NAME" in
+              *-linux) LINUX=true ;;
+              *-windows) WINDOWS=true ;;
+              *-macos) MACOS=true ;;
+              *) LINUX=true WINDOWS=true MACOS=true ;;
+            esac
+          fi
+          include='[]'
+          add() { include=$(jq -c --arg os "$1" --arg target "$2" '. + [{os: $os, target: $target}]' <<< "$include"); }
+          [ "$LINUX" = true ] && add ubuntu-26.04 x86_64-unknown-linux-gnu
+          [ "$WINDOWS" = true ] && add windows-latest x86_64-pc-windows-msvc
+          [ "$MACOS" = true ] && add macos-latest universal-apple-darwin
+          if [ "$include" = '[]' ]; then
+            echo "::error::Choose at least one OS"
+            exit 1
+          fi
+          echo "matrix={\"include\":$include}" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: plan
+    permissions:
+      contents: write # GitHub Releasesへの書き込み権限に必要
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      # データ (submodule の duo-data. private なので token が要る) と、音声 (Git LFS) を取得する. CI と debug-build は、音声の実体 (LFS) を取得しない.
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+          submodules: true
+          token: ${{ secrets.DUO_DATA_TOKEN }}
+
+      # 1. Node.jsのセットアップ
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: 'npm' # または 'pnpm', 'yarn'
+
+      # 2. Rustのセットアップ
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          # universal-apple-darwin は Rust のターゲットではないため, macOS は 2 つのアーキテクチャを個別に入れる.
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || matrix.target }}
+
+      # 3. Rustのビルドキャッシュ（高速化）
+      - name: Rust Cache
+        uses: swatinem/rust-cache@v2
+
+      # 4. Linux環境のみ必要なシステム依存関係のインストール
+      - name: Install Linux Dependencies
+        if: matrix.os == 'ubuntu-26.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      # 5. フロントエンドの依存関係インストールとビルド
+      - name: Install frontend dependencies
+        run: npm install # または pnpm install / yarn install
+
+      # 6. Tauriアプリのビルド (deb / rpm / AppImage / msi / nsis / dmg)
+      #    タグ実行時は GitHub Releases のドラフトへアップロードする. 手動実行時はアップロードしない.
+      - uses: tauri-apps/tauri-action@v1
+        id: tauri
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          releaseName: 'duo-app ${{ github.ref_name }}'
+          releaseDraft: true
+          prerelease: false
+          args: --target ${{ matrix.target }}
+
+      # 7. Windows: インストーラとは別に, exe 単体のポータブル版 zip を作る
+      - name: Create Windows portable zip
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $zip = "duo-app_${{ github.ref_name }}_windows_x64_portable.zip"
+          Compress-Archive -Path "src-tauri/target/${{ matrix.target }}/release/duo-app.exe" -DestinationPath $zip
+          "PORTABLE_ZIP=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Upload portable zip to release
+        if: matrix.os == 'windows-latest' && github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.ref_name }}" $env:PORTABLE_ZIP --clobber
+
+      # 8. 成果物を Artifacts にも保存する (手動実行時はここからダウンロードする)
+      - name: Upload bundles as artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: duo-app-${{ matrix.os }}
+          path: |
+            src-tauri/target/${{ matrix.target }}/release/bundle/deb/*.deb
+            src-tauri/target/${{ matrix.target }}/release/bundle/rpm/*.rpm
+            src-tauri/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
+            src-tauri/target/${{ matrix.target }}/release/bundle/msi/*.msi
+            src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*.exe
+            src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+            ${{ env.PORTABLE_ZIP }}
+          if-no-files-found: error
