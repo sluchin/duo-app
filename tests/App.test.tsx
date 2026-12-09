@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { invoke } from "@tauri-apps/api/core";
 import App from "@/App";
@@ -35,7 +35,8 @@ describe("App", () => {
   it("正常系: 最初は、再生の画面に最初の音声の例文を出すこと", async () => {
     mockBackend();
     render(<App />);
-    expect(await screen.findByText("Take it easy.")).toBeInTheDocument();
+    const panel = within(screen.getByRole("tabpanel"));
+    expect(await panel.findByText("Take it easy.")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "再生" })).toHaveAttribute(
       "aria-selected",
       "true",
@@ -47,6 +48,33 @@ describe("App", () => {
     render(<App />);
     await userEvent.click(screen.getByRole("tab", { name: "閲覧" }));
     expect(await screen.findByText("4 件")).toBeInTheDocument();
+  });
+
+  it("正常系: タブを移っても、アプリを開き直しても、タブの状態が戻ること", async () => {
+    mockBackend();
+    const first = render(<App />);
+    await userEvent.click(screen.getByRole("tab", { name: "閲覧" }));
+    await userEvent.type(await screen.findByLabelText("検索"), "natto");
+    await userEvent.click(screen.getByRole("tab", { name: "再生" }));
+    await userEvent.click(screen.getByRole("tab", { name: "閲覧" }));
+    expect(screen.getByLabelText("検索")).toHaveValue("natto");
+    first.unmount();
+    render(<App />);
+    expect(screen.getByRole("tab", { name: "閲覧" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByLabelText("検索")).toHaveValue("natto");
+  });
+
+  it("境界: 保存したタブの名前が知らないものなら、再生を開くこと", () => {
+    localStorage.setItem("duo-app:tab", '"unknown"');
+    mockBackend();
+    render(<App />);
+    expect(screen.getByRole("tab", { name: "再生" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
   });
 
   it("正常系: 暗記テストの結果を保存すること", async () => {

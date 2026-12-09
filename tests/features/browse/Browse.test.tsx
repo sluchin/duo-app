@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Browse } from "@/features/browse/Browse";
 import { ENGLISH, SENTENCES, TRACKS } from "../../fixtures";
@@ -87,5 +87,73 @@ describe("Browse", () => {
     expect(
       screen.queryByRole("button", { name: /再生/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it("正常系: 「連続」にチェックを入れると、押した例文から、次の英語だけの音声へ続けて鳴らすこと", async () => {
+    const { container } = renderBrowse();
+    const audio = container.querySelector("audio") as HTMLAudioElement;
+    await userEvent.click(screen.getByLabelText("連続"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "1 の英語を再生" }),
+    );
+    expect(audio.getAttribute("src")).toBe("asset:///data/english/001.ogg");
+    // 例文 2 には英語だけの音声が無いので、飛ばして 3 へ進む.
+    fireEvent.ended(audio);
+    expect(audio.getAttribute("src")).toBe("asset:///data/english/003.ogg");
+    expect(
+      screen.getByRole("button", { name: "3 の英語を止める" }),
+    ).toBeInTheDocument();
+    // 最後まで鳴らすと、止まる.
+    fireEvent.ended(audio);
+    expect(
+      screen.queryByRole("button", { name: /止める/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("正常系: 「連続」でなければ、1 つだけ鳴らし、鳴らしている例文のボタンで止められること", async () => {
+    const { container } = renderBrowse();
+    const audio = container.querySelector("audio") as HTMLAudioElement;
+    await userEvent.click(
+      screen.getByRole("button", { name: "1 の英語を再生" }),
+    );
+    fireEvent.ended(audio);
+    expect(audio.getAttribute("src")).toBe("asset:///data/english/001.ogg");
+    expect(
+      screen.queryByRole("button", { name: /止める/ }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "3 の英語を再生" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "3 の英語を止める" }),
+    );
+    expect(audio.pause).toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: "3 の英語を再生" }),
+    ).toBeInTheDocument();
+  });
+
+  it("境界: 鳴らしている例文が、絞り込みで消えたら、終わっても続けないこと", async () => {
+    const { container } = renderBrowse();
+    const audio = container.querySelector("audio") as HTMLAudioElement;
+    await userEvent.click(screen.getByLabelText("連続"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "1 の英語を再生" }),
+    );
+    await userEvent.type(screen.getByLabelText("検索"), "equality");
+    fireEvent.ended(audio);
+    expect(audio.getAttribute("src")).toBe("asset:///data/english/001.ogg");
+  });
+
+  it("正常系: 検索語と、セクションと、「連続」を保存して、開き直すと戻ること", async () => {
+    const first = renderBrowse();
+    await userEvent.type(screen.getByLabelText("検索"), "natto");
+    await userEvent.selectOptions(screen.getByLabelText("セクション"), "3");
+    await userEvent.click(screen.getByLabelText("連続"));
+    first.unmount();
+    renderBrowse();
+    expect(screen.getByLabelText("検索")).toHaveValue("natto");
+    expect(screen.getByLabelText("セクション")).toHaveValue("3");
+    expect(screen.getByLabelText("連続")).toBeChecked();
   });
 });

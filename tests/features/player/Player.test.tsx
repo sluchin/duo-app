@@ -100,4 +100,26 @@ describe("Player", () => {
     render(<Player sentences={SENTENCES} tracks={[]} />);
     expect(screen.getByText(/音声が入っていません/)).toBeInTheDocument();
   });
+
+  it("正常系: 選んだセクションと、くり返しと、速さと、和訳の表示を保存して、開き直すと戻ること", async () => {
+    const first = render(<Player sentences={SENTENCES} tracks={TRACKS} />);
+    await userEvent.selectOptions(screen.getByLabelText("セクション"), "2");
+    await userEvent.click(screen.getByLabelText("くり返す"));
+    await userEvent.selectOptions(screen.getByLabelText("速さ"), "1.25");
+    await userEvent.click(screen.getByLabelText("和訳を隠す"));
+    first.unmount();
+    render(<Player sentences={SENTENCES} tracks={TRACKS} />);
+    expect(screen.getByLabelText("セクション")).toHaveValue("2");
+    expect(audio().loop).toBe(true);
+    expect(audio().playbackRate).toBe(1.25);
+    expect(screen.getByLabelText("和訳を隠す")).toBeChecked();
+  });
+
+  it("境界: 保存した位置が音声の数を超えるときは、最後の音声を開くこと。速さが知らない値なら、1 倍", () => {
+    localStorage.setItem("duo-app:player.index", "99");
+    localStorage.setItem("duo-app:player.rate", "9");
+    render(<Player sentences={SENTENCES} tracks={TRACKS} />);
+    expect(screen.getByText("Natto smells awful.")).toBeInTheDocument();
+    expect(audio().playbackRate).toBe(1);
+  });
 });

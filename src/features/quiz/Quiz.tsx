@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from "react";
+import type { ReactElement } from "react";
 import type { Progress, Sentence, Track } from "../../services/tauriApi";
 import {
   buildQuestions,
@@ -6,6 +6,7 @@ import {
   sectionRanges,
   type Range,
 } from "../../utils/duo";
+import { usePersistentState } from "../../utils/storage";
 
 /** {@link Quiz} のプロパティ. */
 export interface QuizProps {
@@ -31,11 +32,26 @@ interface Session {
   correct: number;
 }
 
+/** 保存した値が, 出題の途中の状態か. */
+function isSession(value: unknown): value is Session | null {
+  if (value === null) {
+    return true;
+  }
+  const session = value as Partial<Session>;
+  return (
+    Array.isArray(session.questions) &&
+    typeof session.position === "number" &&
+    typeof session.revealed === "boolean" &&
+    typeof session.correct === "number"
+  );
+}
+
 /**
  * 暗記テストの画面.
  *
  * セクションを選ぶと, 覚えていない例文から順に, 和訳を出す. 英文を思い出してから「答えを見る」を押し,
  * 覚えていたかを自己申告する. 結果は記録に残り, 次の出題の順に使う.
+ * 出題の途中の状態は保存して, 開き直しても, 途中から続けられる.
  *
  * @param props - プロパティ.
  * @returns 画面.
@@ -46,7 +62,11 @@ export function Quiz({
   progress,
   onProgress,
 }: QuizProps): ReactElement {
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = usePersistentState<Session | null>(
+    "quiz.session",
+    null,
+    isSession,
+  );
 
   const start = (range: Range): void => {
     const questions = buildQuestions(sentences, range, progress);

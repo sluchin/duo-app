@@ -151,6 +151,6 @@ button.secondary {
   background: transparent;
 }
 
-.player .sentences li[aria-current="true"] {
+.sentences li[aria-current="true"] {
   background: #8881;
 }

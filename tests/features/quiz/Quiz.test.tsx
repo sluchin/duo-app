@@ -78,4 +78,45 @@ describe("Quiz", () => {
       screen.getByRole("button", { name: "セクション 1 (1~2)" }),
     ).toBeInTheDocument();
   });
+
+  it("正常系: 出題の途中の状態を保存して、開き直すと、途中から続けられること", async () => {
+    const first = render(
+      <Quiz
+        sentences={SENTENCES}
+        tracks={TRACKS}
+        progress={EMPTY}
+        onProgress={vi.fn()}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "セクション 1 (1~2)" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "答えを見る" }));
+    first.unmount();
+    render(
+      <Quiz
+        sentences={SENTENCES}
+        tracks={TRACKS}
+        progress={EMPTY}
+        onProgress={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("1 / 2 (No.1)")).toBeInTheDocument();
+    expect(screen.getByText("We must respect the will.")).toBeInTheDocument();
+  });
+
+  it("境界: 保存した状態が壊れているときは、セクションの選択から始めること", () => {
+    localStorage.setItem("duo-app:quiz.session", '{"questions":1}');
+    render(
+      <Quiz
+        sentences={SENTENCES}
+        tracks={TRACKS}
+        progress={EMPTY}
+        onProgress={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "セクション 1 (1~2)" }),
+    ).toBeInTheDocument();
+  });
 });

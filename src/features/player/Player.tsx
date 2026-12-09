@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { audioUrl, type Sentence, type Track } from "../../services/tauriApi";
 import { sentencesOf } from "../../utils/duo";
+import { isBoolean, isNumber, usePersistentState } from "../../utils/storage";
 
 /** 再生の速さの選択肢. */
 export const RATES = [0.75, 1, 1.25, 1.5];
@@ -23,10 +24,21 @@ export interface PlayerProps {
  * @returns 画面.
  */
 export function Player({ sentences, tracks }: PlayerProps): ReactElement {
-  const [index, setIndex] = useState(0);
-  const [loop, setLoop] = useState(false);
-  const [rate, setRate] = useState(1);
-  const [hideJapanese, setHideJapanese] = useState(false);
+  // 選んだ音声, くり返し, 速さ, 和訳の表示は, 保存して, 開き直しても戻す.
+  const [stored, setIndex] = usePersistentState("player.index", 0, isNumber);
+  const [loop, setLoop] = usePersistentState("player.loop", false, isBoolean);
+  const [rate, setRate] = usePersistentState(
+    "player.rate",
+    1,
+    (value): value is number => RATES.includes(value as number),
+  );
+  const [hideJapanese, setHideJapanese] = usePersistentState(
+    "player.hideJapanese",
+    false,
+    isBoolean,
+  );
+  // 音声の数が変わっても (保存した位置が、範囲の外でも) 動くようにする.
+  const index = Math.min(Math.max(0, stored), Math.max(0, tracks.length - 1));
   // 音声の終わりで次へ進んだあとは, 次の音声も続けて再生する.
   const [autoplay, setAutoplay] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);

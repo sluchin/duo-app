@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import {
   audioUrl,
   type EnglishClip,
@@ -6,6 +6,7 @@ import {
   type Track,
 } from "../../services/tauriApi";
 import { filterSentences } from "../../utils/duo";
+import { isBoolean, isString, usePersistentState } from "../../utils/storage";
 
 /** {@link Browse} のプロパティ. */
 export interface BrowseProps {
@@ -21,7 +22,9 @@ export interface BrowseProps {
  * 例文を閲覧する画面.
  *
  * 英文と和訳の一覧を, セクションと検索語 (英文, 和訳, 番号) で絞れる.
- * 英語だけの音声がある例文には再生マークのボタン (英語だけを鳴らす), 音声がある例文には「音声」(「再生」の画面で開く) を出す.
+ * 英語だけの音声がある例文には, 再生マークのボタン (英語だけを鳴らす) を出す.
+ * 「連続」にチェックを入れると, 押した例文から, 表示している例文を, 続けて鳴らす (もう一度押すと止まる).
+ * 検索語, セクション, 「連続」は, 保存して, 開き直しても戻す.
  *
  * @param props - プロパティ.
  * @returns 画面.
@@ -31,9 +34,21 @@ export function Browse({
   tracks,
   english,
 }: BrowseProps): ReactElement {
-  const [query, setQuery] = useState("");
-  const [section, setSection] = useState("");
+  const [query, setQuery] = usePersistentState("browse.query", "", isString);
+  const [section, setSection] = usePersistentState(
+    "browse.section",
+    "",
+    isString,
+  );
+  const [continuous, setContinuous] = usePersistentState(
+    "browse.continuous",
+    false,
+    isBoolean,
+  );
+  // 鳴らしている例文の番号.
+  const [playing, setPlaying] = useState<number | null>(null);
   const audio = useRef<HTMLAudioElement>(null);
+  const playingItem = useRef<HTMLLIElement>(null);
   const sections = [...new Set(tracks.map((track) => track.section))].sort(
     (a, b) => a - b,
   );
@@ -49,11 +64,35 @@ export function Browse({
   );
   const clips = new Map(english.map((clip) => [clip.no, clip]));
 
-  const playEnglish = (clip: EnglishClip): void => {
+  // 鳴らしている例文が見えるように, スクロールする.
+  useEffect(() => {
+    playingItem.current?.scrollIntoView({ block: "nearest" });
+  }, [playing]);
+
+  const play = (clip: EnglishClip): void => {
     // ボタンを押せるときは、`<audio>` が描画済み.
     const element = audio.current as HTMLAudioElement;
     element.src = audioUrl(clip.path);
     void element.play();
+    setPlaying(clip.no);
+  };
+
+  const stop = (): void => {
+    (audio.current as HTMLAudioElement).pause();
+    setPlaying(null);
+  };
+
+  // 鳴らし終えたとき. 「連続」なら, 表示している, 次の (英語だけの音声がある) 例文を鳴らす.
+  const onEnded = (): void => {
+    const at = shown.findIndex((sentence) => sentence.no === playing);
+    const next = continuous
+      ? shown.slice(at + 1).find((sentence) => clips.has(sentence.no))
+      : undefined;
+    if (at >= 0 && next) {
+      play(clips.get(next.no) as EnglishClip);
+    } else {
+      setPlaying(null);
+    }
   };
 
   return (
@@ -77,12 +116,24 @@ export function Browse({
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
+      <label>
+        <input
+          type="checkbox"
+          checked={continuous}
+          onChange={(event) => setContinuous(event.target.checked)}
+        />
+        連続
+      </label>
       <p className="count">{shown.length} 件</p>
       <ul className="sentences">
         {shown.map((sentence) => {
           const clip = clips.get(sentence.no);
           return (
-            <li key={sentence.no}>
+            <li
+              key={sentence.no}
+              ref={sentence.no === playing ? playingItem : undefined}
+              aria-current={sentence.no === playing ? "true" : undefined}
+            >
               <span className="no">{sentence.no}</span>
               <div>
                 <p className="english">{sentence.english}</p>
@@ -92,8 +143,12 @@ export function Browse({
                 {clip && (
                   <button
                     type="button"
-                    aria-label={`${sentence.no} の英語を再生`}
-                    onClick={() => playEnglish(clip)}
+                    aria-label={`${sentence.no} の英語を${
+                      sentence.no === playing ? "止める" : "再生"
+                    }`}
+                    onClick={() =>
+                      sentence.no === playing ? stop() : play(clip)
+                    }
                   >
                     <svg
                       viewBox="0 0 24 24"
@@ -101,7 +156,14 @@ export function Browse({
                       height="16"
                       aria-hidden="true"
                     >
-                      <path d="M8 5v14l11-7z" fill="currentColor" />
+                      <path
+                        d={
+                          sentence.no === playing
+                            ? "M6 6h12v12H6z"
+                            : "M8 5v14l11-7z"
+                        }
+                        fill="currentColor"
+                      />
                     </svg>
                   </button>
                 )}
@@ -110,7 +172,7 @@ export function Browse({
           );
         })}
       </ul>
-      <audio ref={audio} />
+      <audio ref={audio} onEnded={onEnded} />
     </section>
   );
 }

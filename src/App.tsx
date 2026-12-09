@@ -3,6 +3,7 @@ import log from "loglevel";
 import { Browse } from "./features/browse/Browse";
 import { Player } from "./features/player/Player";
 import { Quiz } from "./features/quiz/Quiz";
+import { usePersistentState } from "./utils/storage";
 import { installLogForwarding } from "./services/logForwarder";
 import {
   listEnglish,
@@ -36,7 +37,12 @@ const TABS: { id: Tab; label: string }[] = [
  * @returns 画面.
  */
 export default function App(): ReactElement {
-  const [tab, setTab] = useState<Tab>("player");
+  // 開いているタブは, 保存して, 開き直しても戻す.
+  const [tab, setTab] = usePersistentState<Tab>(
+    "tab",
+    "player",
+    (value): value is Tab => TABS.some(({ id }) => id === value),
+  );
   const [sentences, setSentences] = useState<Sentence[]>([]);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [english, setEnglish] = useState<EnglishClip[]>([]);
@@ -83,18 +89,21 @@ export default function App(): ReactElement {
         ))}
       </nav>
       {error !== null && <p role="alert">{error}</p>}
-      {tab === "player" && <Player sentences={sentences} tracks={tracks} />}
-      {tab === "browse" && (
+      {/* 閉じたタブも作ったままにして, 画面の状態 (選択, 入力, 再生) を保つ. */}
+      <div role="tabpanel" hidden={tab !== "player"}>
+        <Player sentences={sentences} tracks={tracks} />
+      </div>
+      <div role="tabpanel" hidden={tab !== "browse"}>
         <Browse sentences={sentences} tracks={tracks} english={english} />
-      )}
-      {tab === "quiz" && (
+      </div>
+      <div role="tabpanel" hidden={tab !== "quiz"}>
         <Quiz
           sentences={sentences}
           tracks={tracks}
           progress={progress}
           onProgress={changeProgress}
         />
-      )}
+      </div>
     </main>
   );
 }
