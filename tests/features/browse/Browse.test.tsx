@@ -46,6 +46,17 @@ describe("Browse", () => {
     expect(screen.getByText("4 件")).toBeInTheDocument();
   });
 
+  it("境界: 範囲が次のセクションにまたがる音声は、両方のセクションに出すこと", async () => {
+    renderBrowse({
+      tracks: [
+        { section: 1, start: 1, end: 2, path: "/a/1.ogg" },
+        { section: 2, start: 2, end: 3, path: "/a/2.ogg" },
+      ],
+    });
+    await userEvent.selectOptions(screen.getByLabelText("セクション"), "2");
+    expect(screen.getByText("2 件")).toBeInTheDocument();
+  });
+
   it("境界: 音声の無い例文は、セクションを選ぶと出ないこと", async () => {
     renderBrowse({ tracks: TRACKS.slice(0, 1) });
     await userEvent.selectOptions(screen.getByLabelText("セクション"), "1");

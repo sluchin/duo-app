@@ -43,7 +43,12 @@ export function Browse({
   const shown = filterSentences(sentences, query).filter(
     (sentence) =>
       section === "" ||
-      trackFor(sentence.no, tracks)?.section === Number(section),
+      tracks.some(
+        (track) =>
+          track.section === Number(section) &&
+          track.start <= sentence.no &&
+          sentence.no <= track.end,
+      ),
   );
   const clips = new Map(english.map((clip) => [clip.no, clip]));
 

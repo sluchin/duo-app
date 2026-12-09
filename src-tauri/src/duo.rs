@@ -180,7 +180,13 @@ pub fn list_tracks_in(dir: &Path) -> Vec<Track> {
     let mut tracks: Vec<Track> = files_in(dir)
         .into_iter()
         .filter_map(|(name, path)| {
-            let (section, start, end) = parse_track_name(&name)?;
+            let (number, start, end) = parse_track_name(&name)?;
+            // セクションは, 置いてあるディレクトリの名前 (`09/` なら 9). 名前が数字でなければ, ファイル名の先頭の数.
+            let section = path
+                .parent()
+                .and_then(Path::file_name)
+                .and_then(|dir| dir.to_str()?.parse().ok())
+                .unwrap_or(number);
             Some(Track {
                 section,
                 start,

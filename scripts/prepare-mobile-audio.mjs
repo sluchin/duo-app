@@ -3,7 +3,7 @@
 // 使い方: node scripts/prepare-mobile-audio.mjs [ビットレート (既定 48k)]  (ffmpeg が要る)
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 const SOURCE = "data/audio";
 const OUTPUT = "public/audio";
@@ -12,12 +12,13 @@ const ENGLISH_SOURCE = "data/english";
 const ENGLISH_OUTPUT = "public/english";
 const bitrate = process.argv[2] ?? "48k";
 
-/** `01 - 001-002.ogg` から, セクションと範囲を取り出す. 形が違えば null. */
-function parseName(name) {
+/** `01 - 001-002.ogg` から, セクションと範囲を取り出す. セクションは, 置いてあるディレクトリの名前 (`09/` なら 9). 形が違えば null. */
+function parseName(name, dir) {
   const match = /^(\d+) - (\d+)(?:-(\d+))?\.ogg$/.exec(name);
   if (match === null) return null;
   const start = Number(match[2]);
-  return { section: Number(match[1]), start, end: Number(match[3] ?? match[2]) };
+  const section = Number(basename(dir));
+  return { section: Number.isNaN(section) ? Number(match[1]) : section, start, end: Number(match[3] ?? match[2]) };
 }
 
 /** ディレクトリと, その下 (セクションごと) の, ファイルの名前と場所を集める. */
@@ -34,7 +35,7 @@ mkdirSync(OUTPUT, { recursive: true });
 
 const tracks = [];
 for (const { name, path } of filesIn(SOURCE).sort((a, b) => a.name.localeCompare(b.name))) {
-  const range = parseName(name);
+  const range = parseName(name, dirname(path));
   if (range === null) continue;
   const file = `${String(range.section).padStart(2, "0")}-${range.start}-${range.end}.m4a`;
   execFileSync(

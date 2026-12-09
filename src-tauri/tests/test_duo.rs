@@ -64,18 +64,25 @@ fn test_parse_track_name() {
 #[test]
 fn test_list_tracks_in_sorts_by_range() {
     let dir = tempfile::tempdir().unwrap();
-    // セクションごとのディレクトリの下と, 直下の, どちらも読めること.
-    for name in ["02/02 - 003-004.ogg", "01/01 - 001-002.ogg", "duo.jpg"] {
+    // セクションごとのディレクトリの下 (セクションは, ディレクトリの名前) と, 直下 (セクションは, ファイル名の先頭の数) の, どちらも読めること.
+    for name in [
+        "02/09 - 003-004.ogg",
+        "01/01 - 001-002.ogg",
+        "07 - 005.ogg",
+        "duo.jpg",
+    ] {
         let path = dir.path().join(name);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, b"").unwrap();
     }
     let tracks = list_tracks_in(dir.path());
-    assert_eq!(tracks.len(), 2);
+    assert_eq!(tracks.len(), 3);
     assert_eq!(
         (tracks[0].section, tracks[0].start, tracks[0].end),
         (1, 1, 2)
     );
+    assert_eq!(tracks[1].section, 2);
+    assert_eq!((tracks[2].section, tracks[2].start), (7, 5));
     assert!(tracks[0].path.ends_with("01 - 001-002.ogg"));
     assert_eq!(tracks[1].start, 3);
     assert!(list_tracks_in(&dir.path().join("none")).is_empty());
