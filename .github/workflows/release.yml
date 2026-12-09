@@ -116,13 +116,18 @@ jobs:
           prerelease: false
           args: --target ${{ matrix.target }}
 
-      # 7. Windows: インストーラとは別に, exe 単体のポータブル版 zip を作る
+      # 7. Windows: インストーラとは別に, ポータブル版 zip を作る (exe と, 同梱する音声 data/audio, data/english. 音声は exe の隣に置く)
       - name: Create Windows portable zip
         if: matrix.os == 'windows-latest'
         shell: pwsh
         run: |
           $zip = "duo-app_${{ github.ref_name }}_windows_x64_portable.zip"
-          Compress-Archive -Path "src-tauri/target/${{ matrix.target }}/release/duo-app.exe" -DestinationPath $zip
+          $dir = "duo-app_portable"
+          New-Item -ItemType Directory -Path "$dir/data" | Out-Null
+          Copy-Item "src-tauri/target/${{ matrix.target }}/release/duo-app.exe" $dir
+          Copy-Item -Recurse "data/audio" "$dir/data/audio"
+          Copy-Item -Recurse "data/english" "$dir/data/english"
+          Compress-Archive -Path "$dir/*" -DestinationPath $zip
           "PORTABLE_ZIP=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Upload portable zip to release
