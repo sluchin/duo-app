@@ -1,6 +1,6 @@
 # duo-app
 
-英語の例文集 DUO 3.0 の音声を再生し、例文を閲覧し、暗記をテストするデスクトップアプリです。Windows、Linux、macOS、Android、iOS で動きます (Android と iOS は、ビルドの手順を [docs/setup.md](docs/setup.md) に書いています)。[rs-filer](https://github.com/sluchin/rs-filer) と同じ構成で、Tauri v2 (バックエンドは Rust、フロントエンドは React / TypeScript / Vite) で作っています。
+英語の例文集 DUO 3.0 の音声を再生し、例文を閲覧し、暗記をテストするデスクトップアプリです。Windows、Linux、macOS、Android、iOS で動きます (Android と iOS は、ビルドの手順を [docs/setup.md](docs/setup.md) に書いています)。Tauri v2 (バックエンドは Rust、フロントエンドは React / TypeScript / Vite) で作っています。
 
 ## 機能
 
