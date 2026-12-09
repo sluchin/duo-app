@@ -1,6 +1,6 @@
 # プロジェクト設定
 
-DUO 3.0 (英語の例文集) の、音声の再生、例文の閲覧、暗記テストのアプリ. Windows, Linux, macOS で動く. rs-filer と同じ構成で, Tauri v2 (バックエンド: Rust, フロントエンド: React 19 / TypeScript / Vite) で作る.
+DUO 3.0 (英語の例文集) の、音声の再生、例文の閲覧、暗記テストのアプリ. Windows, Linux, macOS で動く. Tauri v2 (バックエンド: Rust, フロントエンド: React 19 / TypeScript / Vite) で作る.
 
 ## コマンド
 
