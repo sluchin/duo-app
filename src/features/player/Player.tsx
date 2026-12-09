@@ -18,8 +18,8 @@ export interface PlayerProps {
 /**
  * 音声を再生する画面.
  *
- * 音声を選んで, 再生, 一時停止, くり返し, 速さの変更, 続けて次の音声の再生ができる.
- * 再生中の音声が読む例文を, 下に出す (和訳は隠せる).
+ * セクションを選んで, 再生, 一時停止, くり返し, 速さの変更ができる. セクションの音声 (ファイル) は, 続けて再生し, 終わると次のセクションへ進む.
+ * 選んだセクションの例文を, 下に出す (再生中の音声が読む例文は, 目立たせる. 和訳は隠せる).
  *
  * @param props - プロパティ.
  * @returns 画面.
@@ -54,36 +54,44 @@ export function Player({
   }
 
   const track = tracks[index];
-  const label = (t: Track): string =>
-    `${String(t.section).padStart(2, "0")} - ${
-      t.start === t.end ? t.start : `${t.start}~${t.end}`
-    }`;
+  const sections = [...new Set(tracks.map((t) => t.section))];
+  const sectionIndex = sections.indexOf(track.section);
+  // セクションの最初の音声の位置.
+  const firstOf = (section: number): number =>
+    tracks.findIndex((t) => t.section === section);
+  const inSection = tracks.filter((t) => t.section === track.section);
+  const shown = [
+    ...new Map(
+      inSection.flatMap((t) => sentencesOf(t, sentences)).map((x) => [x.no, x]),
+    ).values(),
+  ];
+  const current = new Set(sentencesOf(track, sentences).map((x) => x.no));
 
   return (
     <section className="player">
       <div className="player-controls">
         <button
           type="button"
-          disabled={index === 0}
-          onClick={() => setIndex(index - 1)}
+          disabled={sectionIndex === 0}
+          onClick={() => setIndex(firstOf(sections[sectionIndex - 1]))}
         >
           前
         </button>
         <select
-          aria-label="音声"
-          value={index}
-          onChange={(event) => setIndex(Number(event.target.value))}
+          aria-label="セクション"
+          value={track.section}
+          onChange={(event) => setIndex(firstOf(Number(event.target.value)))}
         >
-          {tracks.map((t, i) => (
-            <option key={t.path} value={i}>
-              {label(t)}
+          {sections.map((section) => (
+            <option key={section} value={section}>
+              セクション {section}
             </option>
           ))}
         </select>
         <button
           type="button"
-          disabled={index === tracks.length - 1}
-          onClick={() => setIndex(index + 1)}
+          disabled={sectionIndex === sections.length - 1}
+          onClick={() => setIndex(firstOf(sections[sectionIndex + 1]))}
         >
           次
         </button>
@@ -134,8 +142,12 @@ export function Player({
         </label>
       </div>
       <ol className="sentences">
-        {sentencesOf(track, sentences).map((sentence) => (
-          <li key={sentence.no} value={sentence.no}>
+        {shown.map((sentence) => (
+          <li
+            key={sentence.no}
+            value={sentence.no}
+            aria-current={current.has(sentence.no) ? "true" : undefined}
+          >
             <p className="english">{sentence.english}</p>
             {!hideJapanese && <p className="japanese">{sentence.japanese}</p>}
           </li>

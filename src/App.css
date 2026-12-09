@@ -150,3 +150,7 @@ button.secondary {
   margin-top: 16px;
   background: transparent;
 }
+
+.player .sentences li[aria-current="true"] {
+  background: #8881;
+}

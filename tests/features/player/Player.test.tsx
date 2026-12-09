@@ -34,13 +34,38 @@ describe("Player", () => {
     expect(screen.getByText("Equality is guaranteed.")).toBeInTheDocument();
   });
 
-  it("正常系: 一覧から音声を選べること。ラベルは、1 文なら番号だけ", async () => {
+  it("正常系: 一覧からセクションを選べること", async () => {
     render(<Player sentences={SENTENCES} tracks={TRACKS} />);
     expect(
-      screen.getByRole("option", { name: "01 - 1~2" }),
+      screen.getByRole("option", { name: "セクション 1" }),
     ).toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByLabelText("音声"), "02 - 3");
+    await userEvent.selectOptions(screen.getByLabelText("セクション"), "2");
     expect(screen.getByText("Equality is guaranteed.")).toBeInTheDocument();
+  });
+
+  it("正常系: セクションの全部の例文を出し、再生中の音声の例文を目立たせること", () => {
+    const tracks = [
+      { section: 1, start: 1, end: 2, path: "/a/1.ogg" },
+      { section: 1, start: 3, end: 3, path: "/a/2.ogg" },
+      { section: 2, start: 4, end: 4, path: "/a/3.ogg" },
+    ];
+    render(<Player sentences={SENTENCES} tracks={tracks} />);
+    expect(screen.getByText("Equality is guaranteed.")).toBeInTheDocument();
+    expect(screen.queryByText("Natto smells awful.")).not.toBeInTheDocument();
+    const items = screen.getAllByRole("listitem");
+    expect(items.map((item) => item.getAttribute("aria-current"))).toEqual([
+      "true",
+      "true",
+      null,
+    ]);
+    // 同じセクションの、次の音声へ進む. 同じ例文の一覧のまま、目立たせる例文が替わる.
+    fireEvent.ended(audio());
+    expect(audio().getAttribute("src")).toBe("asset:///a/2.ogg");
+    expect(
+      screen
+        .getAllByRole("listitem")
+        .map((item) => item.getAttribute("aria-current")),
+    ).toEqual([null, null, "true"]);
   });
 
   it("正常系: 最初に選ぶ位置を指定できること", () => {
@@ -71,7 +96,7 @@ describe("Player", () => {
     fireEvent.ended(audio());
     expect(audio().getAttribute("src")).toBe(`asset://${TRACKS[0].path}`);
     await userEvent.click(screen.getByLabelText("くり返す"));
-    await userEvent.selectOptions(screen.getByLabelText("音声"), "03 - 4");
+    await userEvent.selectOptions(screen.getByLabelText("セクション"), "3");
     fireEvent.ended(audio());
     expect(audio().getAttribute("src")).toBe(`asset://${TRACKS[2].path}`);
   });
