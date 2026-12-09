@@ -8,10 +8,11 @@ export interface Range {
   to: number;
 }
 
-/** 例文の総数. */
-export const TOTAL = 560;
-/** 範囲の選択肢の幅 (DUO 3.0 の、80 文ずつの区切り). */
-export const RANGE_SIZE = 80;
+/** セクション (暗記テストの 1 回の範囲). */
+export interface Section extends Range {
+  /** セクションの番号. */
+  section: number;
+}
 
 /**
  * 例文を読む音声を探します.
@@ -63,17 +64,22 @@ export function filterSentences(
 }
 
 /**
- * 80 文ずつの範囲の一覧を作ります (`1~80`, `81~160`, ...).
+ * 音声の一覧から, セクションごとの範囲の一覧を作ります.
  *
- * @param total - 例文の総数.
- * @returns 範囲の一覧.
+ * @param tracks - 音声の一覧.
+ * @returns セクションの番号の昇順の一覧 (範囲は, セクションの音声が読む, 最初と最後の例文の番号).
  */
-export function ranges(total: number = TOTAL): Range[] {
-  const result: Range[] = [];
-  for (let from = 1; from <= total; from += RANGE_SIZE) {
-    result.push({ from, to: Math.min(from + RANGE_SIZE - 1, total) });
+export function sectionRanges(tracks: Track[]): Section[] {
+  const found = new Map<number, Section>();
+  for (const track of tracks) {
+    const known = found.get(track.section);
+    found.set(track.section, {
+      section: track.section,
+      from: Math.min(known?.from ?? track.start, track.start),
+      to: Math.max(known?.to ?? track.end, track.end),
+    });
   }
-  return result;
+  return [...found.values()].sort((a, b) => a.section - b.section);
 }
 
 /**

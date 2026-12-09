@@ -60,7 +60,9 @@ describe("App", () => {
     mockBackend();
     render(<App />);
     await userEvent.click(screen.getByRole("tab", { name: "暗記テスト" }));
-    await userEvent.click(await screen.findByRole("button", { name: "1~4" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "セクション 1 (1~2)" }),
+    );
     await userEvent.click(screen.getByRole("button", { name: "答えを見る" }));
     await userEvent.click(screen.getByRole("button", { name: "覚えていた" }));
     expect(mockedInvoke).toHaveBeenCalledWith("save_progress", {
@@ -86,7 +88,9 @@ describe("App", () => {
     });
     render(<App />);
     await userEvent.click(screen.getByRole("tab", { name: "暗記テスト" }));
-    await userEvent.click(await screen.findByRole("button", { name: "1~4" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "セクション 1 (1~2)" }),
+    );
     await userEvent.click(screen.getByRole("button", { name: "答えを見る" }));
     await userEvent.click(screen.getByRole("button", { name: "覚えていた" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(

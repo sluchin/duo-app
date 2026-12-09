@@ -115,6 +115,7 @@ export default function App(): ReactElement {
       {tab === "quiz" && (
         <Quiz
           sentences={sentences}
+          tracks={tracks}
           progress={progress}
           onProgress={changeProgress}
         />

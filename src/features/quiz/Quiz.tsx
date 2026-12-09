@@ -1,9 +1,9 @@
 import { useState, type ReactElement } from "react";
-import type { Progress, Sentence } from "../../services/tauriApi";
+import type { Progress, Sentence, Track } from "../../services/tauriApi";
 import {
   buildQuestions,
-  ranges,
   recordResult,
+  sectionRanges,
   type Range,
 } from "../../utils/duo";
 
@@ -11,6 +11,8 @@ import {
 export interface QuizProps {
   /** 例文の一覧. */
   sentences: Sentence[];
+  /** 音声の一覧 (セクションの範囲を知るため). */
+  tracks: Track[];
   /** 暗記テストの記録. */
   progress: Progress;
   /** 結果を記録に足したとき (新しい記録). */
@@ -32,7 +34,7 @@ interface Session {
 /**
  * 暗記テストの画面.
  *
- * 範囲 (80 文ずつ) を選ぶと, 覚えていない例文から順に, 和訳を出す. 英文を思い出してから「答えを見る」を押し,
+ * セクションを選ぶと, 覚えていない例文から順に, 和訳を出す. 英文を思い出してから「答えを見る」を押し,
  * 覚えていたかを自己申告する. 結果は記録に残り, 次の出題の順に使う.
  *
  * @param props - プロパティ.
@@ -40,6 +42,7 @@ interface Session {
  */
 export function Quiz({
   sentences,
+  tracks,
   progress,
   onProgress,
 }: QuizProps): ReactElement {
@@ -53,11 +56,15 @@ export function Quiz({
   if (session === null) {
     return (
       <section className="quiz">
-        <p>範囲を選ぶと、和訳から英文を思い出すテストを始めます。</p>
+        <p>セクションを選ぶと、和訳から英文を思い出すテストを始めます。</p>
         <div className="ranges">
-          {ranges(sentences.length).map((range) => (
-            <button key={range.from} type="button" onClick={() => start(range)}>
-              {range.from}~{range.to}
+          {sectionRanges(tracks).map((range) => (
+            <button
+              key={range.section}
+              type="button"
+              onClick={() => start(range)}
+            >
+              セクション {range.section} ({range.from}~{range.to})
             </button>
           ))}
         </div>
@@ -73,7 +80,7 @@ export function Quiz({
           {questions.length} 問中 {session.correct} 問、覚えていました。
         </p>
         <button type="button" onClick={() => setSession(null)}>
-          範囲を選び直す
+          セクションを選び直す
         </button>
       </section>
     );

@@ -2,14 +2,21 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Quiz } from "@/features/quiz/Quiz";
-import { EMPTY, SENTENCES } from "../../fixtures";
+import { EMPTY, SENTENCES, TRACKS } from "../../fixtures";
 
 describe("Quiz", () => {
-  it("正常系: 範囲の選択から始まること", () => {
+  it("正常系: セクションの選択から始まること", () => {
     render(
-      <Quiz sentences={SENTENCES} progress={EMPTY} onProgress={vi.fn()} />,
+      <Quiz
+        sentences={SENTENCES}
+        tracks={TRACKS}
+        progress={EMPTY}
+        onProgress={vi.fn()}
+      />,
     );
-    expect(screen.getByRole("button", { name: "1~4" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "セクション 1 (1~2)" }),
+    ).toBeInTheDocument();
   });
 
   it("正常系: 和訳を出し、答えを見て、自己申告で記録を渡し、結果を出すこと", async () => {
@@ -17,11 +24,14 @@ describe("Quiz", () => {
     render(
       <Quiz
         sentences={SENTENCES.slice(0, 2)}
+        tracks={TRACKS}
         progress={EMPTY}
         onProgress={onProgress}
       />,
     );
-    await userEvent.click(screen.getByRole("button", { name: "1~2" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "セクション 1 (1~2)" }),
+    );
     expect(screen.getByText("意志を尊重しなければ。")).toBeInTheDocument();
     expect(screen.getByText("1 / 2 (No.1)")).toBeInTheDocument();
     expect(
@@ -44,17 +54,28 @@ describe("Quiz", () => {
       screen.getByText("2 問中 1 問、覚えていました。"),
     ).toBeInTheDocument();
     await userEvent.click(
-      screen.getByRole("button", { name: "範囲を選び直す" }),
+      screen.getByRole("button", { name: "セクションを選び直す" }),
     );
-    expect(screen.getByRole("button", { name: "1~2" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "セクション 1 (1~2)" }),
+    ).toBeInTheDocument();
   });
 
-  it("正常系: 途中でやめると、範囲の選択へ戻ること", async () => {
+  it("正常系: 途中でやめると、セクションの選択へ戻ること", async () => {
     render(
-      <Quiz sentences={SENTENCES} progress={EMPTY} onProgress={vi.fn()} />,
+      <Quiz
+        sentences={SENTENCES}
+        tracks={TRACKS}
+        progress={EMPTY}
+        onProgress={vi.fn()}
+      />,
     );
-    await userEvent.click(screen.getByRole("button", { name: "1~4" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "セクション 1 (1~2)" }),
+    );
     await userEvent.click(screen.getByRole("button", { name: "やめる" }));
-    expect(screen.getByRole("button", { name: "1~4" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "セクション 1 (1~2)" }),
+    ).toBeInTheDocument();
   });
 });

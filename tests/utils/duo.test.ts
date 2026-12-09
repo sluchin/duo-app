@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildQuestions,
   filterSentences,
-  ranges,
+  sectionRanges,
   recordResult,
   sentencesOf,
   trackFor,
@@ -40,19 +40,21 @@ describe("filterSentences", () => {
   });
 });
 
-describe("ranges", () => {
-  it("正常系: 80 文ずつの範囲を作ること", () => {
-    const result = ranges();
-    expect(result).toHaveLength(7);
-    expect(result[0]).toEqual({ from: 1, to: 80 });
-    expect(result[6]).toEqual({ from: 481, to: 560 });
+describe("sectionRanges", () => {
+  it("正常系: セクションごとの範囲を、番号の順に作ること", () => {
+    const tracks = [
+      { section: 2, start: 5, end: 6, path: "c" },
+      { section: 1, start: 3, end: 4, path: "b" },
+      { section: 1, start: 1, end: 2, path: "a" },
+    ];
+    expect(sectionRanges(tracks)).toEqual([
+      { section: 1, from: 1, to: 4 },
+      { section: 2, from: 5, to: 6 },
+    ]);
   });
 
-  it("境界: 端数の範囲は、総数で止まること", () => {
-    expect(ranges(100)).toEqual([
-      { from: 1, to: 80 },
-      { from: 81, to: 100 },
-    ]);
+  it("境界: 音声が無ければ、空", () => {
+    expect(sectionRanges([])).toEqual([]);
   });
 });
 
