@@ -2,7 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Detail } from "@/features/detail/Detail";
-import { SENTENCES, WORDS } from "../../fixtures";
+import { ENGLISH, SENTENCES, WORDS } from "../../fixtures";
+
+vi.mock("@tauri-apps/api/core", () => ({
+  convertFileSrc: (path: string) => `asset://${path}`,
+}));
 
 /** Detail を描画する. */
 function renderDetail(
@@ -32,6 +36,9 @@ describe("Detail", () => {
     expect(screen.getByText("take it easy")).toBeInTheDocument();
     expect(screen.getByText("気楽にやる")).toBeInTheDocument();
     expect(screen.getByText("楽な")).toBeInTheDocument();
+    // 単語には品詞を出し、熟語には出さない.
+    expect(screen.getByText("形容詞")).toBeInTheDocument();
+    expect(screen.getAllByText(/詞$/)).toHaveLength(1);
   });
 
   it("正常系: 「戻る」と、前後の例文への移動を渡すこと", async () => {
@@ -62,6 +69,21 @@ describe("Detail", () => {
     expect(screen.getByText("単語の情報はありません。")).toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "単語" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("正常系: 英語だけの音声があれば、再生のボタンで、その音声を鳴らすこと", async () => {
+    const { container } = renderDetail({ clip: ENGLISH[0] });
+    const audio = container.querySelector("audio") as HTMLAudioElement;
+    await userEvent.click(screen.getByRole("button", { name: "英語を再生" }));
+    expect(audio.getAttribute("src")).toBe("asset:///data/english/001.ogg");
+    expect(audio.play).toHaveBeenCalled();
+  });
+
+  it("境界: 英語だけの音声が無ければ、再生のボタンを出さないこと", () => {
+    renderDetail();
+    expect(
+      screen.queryByRole("button", { name: "英語を再生" }),
     ).not.toBeInTheDocument();
   });
 });

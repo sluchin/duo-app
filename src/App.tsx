@@ -121,7 +121,9 @@ export default function App(): ReactElement {
       {opened >= 0 && (
         <Detail
           sentence={sentences[opened]}
+          key={detail}
           words={openedWords}
+          clip={english.find((clip) => clip.no === detail)}
           hasPrevious={opened > 0}
           hasNext={opened < sentences.length - 1}
           onBack={() => setDetail(null)}

@@ -176,5 +176,7 @@ export type Word = {
 	meaning: string,
 	/**  熟語か (単語なら `false`). */
 	idiom: boolean,
+	/**  品詞 (`名詞`, `動詞` など. 例文の中での品詞. 熟語は空). */
+	pos: string,
 };
 

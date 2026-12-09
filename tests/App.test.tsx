@@ -158,4 +158,16 @@ describe("App", () => {
     expect(await screen.findByText("4 件")).toBeInTheDocument();
     expect(screen.queryByText("No.999")).not.toBeInTheDocument();
   });
+
+  it("正常系: 詳細から、その例文の英語だけの音声を鳴らせること", async () => {
+    mockBackend();
+    render(<App />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "We must respect the will." }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "英語を再生" }));
+    expect(document.querySelector(".detail audio")?.getAttribute("src")).toBe(
+      "asset:///data/english/001.ogg",
+    );
+  });
 });

@@ -152,15 +152,17 @@ fn test_bundled_sentences_cover_one_to_560() {
 /// 単語と熟語を, 例文の番号の昇順で読めること.
 #[test]
 fn test_parse_words_sorts_by_number() {
-    let text = r#"{"10":[{"w":"take care of","m":"世話をする","i":true}],"2":[{"w":"respect","m":"尊重する","i":false}]}"#;
+    let text = r#"{"10":[{"w":"take care of","m":"世話をする","i":true}],"2":[{"w":"respect","m":"尊重する","i":false,"p":"動詞"}]}"#;
     let all = parse_words(text).unwrap();
     assert_eq!(all.len(), 2);
     assert_eq!(all[0].no, 2);
     assert_eq!(all[0].words[0].word, "respect");
     assert_eq!(all[0].words[0].meaning, "尊重する");
     assert!(!all[0].words[0].idiom);
+    assert_eq!(all[0].words[0].pos, "動詞");
     assert_eq!(all[1].no, 10);
     assert!(all[1].words[0].idiom);
+    assert_eq!(all[1].words[0].pos, "");
 }
 
 /// 形が違うとき (壊れた JSON, 番号でないキー) は, 失敗すること.
@@ -182,6 +184,8 @@ fn test_bundled_words_cover_one_to_560() {
         assert!(!entry.words.is_empty());
         for word in &entry.words {
             assert!(!word.word.is_empty() && !word.meaning.is_empty());
+            // 単語には品詞があり, 熟語には無い.
+            assert_eq!(word.pos.is_empty(), word.idiom, "{}", word.word);
         }
     }
 }

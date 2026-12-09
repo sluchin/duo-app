@@ -30,6 +30,8 @@ pub struct Word {
     pub meaning: String,
     /// 熟語か (単語なら `false`).
     pub idiom: bool,
+    /// 品詞 (`名詞`, `動詞` など. 例文の中での品詞. 熟語は空).
+    pub pos: String,
 }
 
 /// 例文 1 つの, 単語と熟語.
@@ -151,13 +153,16 @@ struct RawWord {
     m: String,
     /// 熟語か.
     i: bool,
+    /// 品詞 (熟語は無い).
+    #[serde(default)]
+    p: String,
 }
 
 /// 単語と熟語のファイル (`data/words.json`) を読みます.
 ///
 /// # Arguments
 ///
-/// * `text` - ファイルの中身 (`{"<例文の番号>": [{"w": 見出し語, "m": 意味, "i": 熟語か}, ...], ...}`).
+/// * `text` - ファイルの中身 (`{"<例文の番号>": [{"w": 見出し語, "m": 意味, "i": 熟語か, "p": 品詞}, ...], ...}`).
 ///
 /// # Returns
 ///
@@ -176,6 +181,7 @@ pub fn parse_words(text: &str) -> Result<Vec<SentenceWords>, String> {
                 word: word.w,
                 meaning: word.m,
                 idiom: word.i,
+                pos: word.p,
             })
             .collect();
         all.push(SentenceWords { no, words });

@@ -191,3 +191,15 @@ button.secondary {
 .sentences li[aria-current="true"] {
   background: #8881;
 }
+
+.dictionary .pos {
+  margin-left: 8px;
+  font-size: 0.8em;
+  font-weight: normal;
+  color: #8b949e;
+}
+
+.detail .play {
+  margin-left: 12px;
+  vertical-align: middle;
+}

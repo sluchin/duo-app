@@ -40,8 +40,8 @@ export const WORDS: SentenceWords[] = [
   {
     no: 2,
     words: [
-      { word: "take it easy", meaning: "気楽にやる", idiom: true },
-      { word: "easy", meaning: "楽な", idiom: false },
+      { word: "take it easy", meaning: "気楽にやる", idiom: true, pos: "" },
+      { word: "easy", meaning: "楽な", idiom: false, pos: "形容詞" },
     ],
   },
 ];

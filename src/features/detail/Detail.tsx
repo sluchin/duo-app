@@ -1,5 +1,10 @@
-import type { ReactElement } from "react";
-import type { Sentence, Word } from "../../services/tauriApi";
+import { useRef, type ReactElement } from "react";
+import {
+  audioUrl,
+  type EnglishClip,
+  type Sentence,
+  type Word,
+} from "../../services/tauriApi";
 
 /** {@link Detail} のプロパティ. */
 export interface DetailProps {
@@ -7,6 +12,8 @@ export interface DetailProps {
   sentence: Sentence;
   /** 例文の単語と熟語 (無ければ空). */
   words: Word[];
+  /** 例文の、英語だけの音声 (無ければ `undefined`). */
+  clip?: EnglishClip;
   /** 前の例文があるか. */
   hasPrevious: boolean;
   /** 次の例文があるか. */
@@ -39,7 +46,10 @@ function WordList({
       <dl className="dictionary">
         {words.map((word) => (
           <div key={word.word}>
-            <dt>{word.word}</dt>
+            <dt>
+              {word.word}
+              {word.pos !== "" && <span className="pos">{word.pos}</span>}
+            </dt>
             <dd>{word.meaning}</dd>
           </div>
         ))}
@@ -51,7 +61,8 @@ function WordList({
 /**
  * 例文の詳細の画面.
  *
- * 英文と和訳のあとに, 例文に出てくる単語と熟語を, 辞書のように (見出し語と意味で) 出す.
+ * 英文と和訳のあとに, 例文に出てくる単語と熟語を, 辞書のように (見出し語, 単語の品詞, 意味で) 出す.
+ * 英語だけの音声があれば, 再生マークのボタンで鳴らす.
  *
  * @param props - プロパティ.
  * @returns 画面.
@@ -59,11 +70,13 @@ function WordList({
 export function Detail({
   sentence,
   words,
+  clip,
   hasPrevious,
   hasNext,
   onBack,
   onMove,
 }: DetailProps): ReactElement {
+  const audio = useRef<HTMLAudioElement>(null);
   return (
     <section className="detail">
       <div className="detail-controls">
@@ -82,7 +95,27 @@ export function Detail({
         </button>
       </div>
       <p className="no">No.{sentence.no}</p>
-      <p className="english">{sentence.english}</p>
+      <p className="english">
+        {sentence.english}
+        {clip && (
+          <button
+            type="button"
+            className="play"
+            aria-label="英語を再生"
+            onClick={() => {
+              // ボタンを押せるときは、`<audio>` が描画済み.
+              const element = audio.current as HTMLAudioElement;
+              element.src = audioUrl(clip.path);
+              void element.play();
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path d="M8 5v14l11-7z" fill="currentColor" />
+            </svg>
+          </button>
+        )}
+      </p>
+      <audio ref={audio} />
       <p className="japanese">{sentence.japanese}</p>
       {words.length === 0 && <p className="empty">単語の情報はありません。</p>}
       <WordList title="単語" words={words.filter((word) => !word.idiom)} />
