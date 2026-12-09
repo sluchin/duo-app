@@ -15,17 +15,6 @@ export interface Section extends Range {
 }
 
 /**
- * 例文を読む音声を探します.
- *
- * @param no - 例文の番号.
- * @param tracks - 音声の一覧.
- * @returns 範囲に `no` を含む音声. 無ければ `undefined`.
- */
-export function trackFor(no: number, tracks: Track[]): Track | undefined {
-  return tracks.find((track) => track.start <= no && no <= track.end);
-}
-
-/**
  * 音声が読む例文を取り出します.
  *
  * @param track - 音声.

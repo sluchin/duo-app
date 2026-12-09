@@ -11,8 +11,6 @@ export interface PlayerProps {
   sentences: Sentence[];
   /** 音声の一覧 (読む範囲の順). */
   tracks: Track[];
-  /** 最初に選ぶ音声の位置. */
-  initialIndex?: number;
 }
 
 /**
@@ -24,12 +22,8 @@ export interface PlayerProps {
  * @param props - プロパティ.
  * @returns 画面.
  */
-export function Player({
-  sentences,
-  tracks,
-  initialIndex = 0,
-}: PlayerProps): ReactElement {
-  const [index, setIndex] = useState(initialIndex);
+export function Player({ sentences, tracks }: PlayerProps): ReactElement {
+  const [index, setIndex] = useState(0);
   const [loop, setLoop] = useState(false);
   const [rate, setRate] = useState(1);
   const [hideJapanese, setHideJapanese] = useState(false);

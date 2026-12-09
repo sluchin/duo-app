@@ -68,11 +68,6 @@ describe("Player", () => {
     ).toEqual([null, null, "true"]);
   });
 
-  it("正常系: 最初に選ぶ位置を指定できること", () => {
-    render(<Player sentences={SENTENCES} tracks={TRACKS} initialIndex={2} />);
-    expect(screen.getByText("Natto smells awful.")).toBeInTheDocument();
-  });
-
   it("正常系: くり返しと速さと和訳を切り替えられること", async () => {
     render(<Player sentences={SENTENCES} tracks={TRACKS} />);
     await userEvent.click(screen.getByLabelText("くり返す"));

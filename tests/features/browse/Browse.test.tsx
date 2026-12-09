@@ -17,7 +17,6 @@ function renderBrowse(
       sentences={SENTENCES}
       tracks={TRACKS}
       english={ENGLISH}
-      onPlay={vi.fn()}
       {...props}
     />,
   );
@@ -73,15 +72,6 @@ describe("Browse", () => {
     expect(audio.play).toHaveBeenCalled();
   });
 
-  it("正常系: 「音声」で、例文の番号を渡すこと", async () => {
-    const onPlay = vi.fn();
-    renderBrowse({ onPlay });
-    await userEvent.click(
-      screen.getByRole("button", { name: "2 の音声を開く" }),
-    );
-    expect(onPlay).toHaveBeenCalledWith(2);
-  });
-
   it("境界: 英語だけの音声が無い例文には、「再生」を出さないこと", () => {
     renderBrowse();
     expect(
@@ -92,10 +82,10 @@ describe("Browse", () => {
     ).toBeInTheDocument();
   });
 
-  it("境界: 音声の無い例文には、「再生」も「音声」も出さないこと", () => {
+  it("境界: 英語だけの音声が無いときは、再生のボタンを出さないこと", () => {
     renderBrowse({ tracks: [], english: [] });
     expect(
-      screen.queryByRole("button", { name: /再生|音声/ }),
+      screen.queryByRole("button", { name: /再生/ }),
     ).not.toBeInTheDocument();
   });
 });

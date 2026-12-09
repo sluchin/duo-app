@@ -15,7 +15,6 @@ import {
   type Sentence,
   type Track,
 } from "./services/tauriApi";
-import { trackFor } from "./utils/duo";
 
 installLogForwarding();
 
@@ -43,8 +42,6 @@ export default function App(): ReactElement {
   const [english, setEnglish] = useState<EnglishClip[]>([]);
   const [progress, setProgress] = useState<Progress>({ records: [] });
   const [error, setError] = useState<string | null>(null);
-  // 「再生」を押した例文の番号 (Player を作り直して, その音声から始める).
-  const [playNo, setPlayNo] = useState<number | null>(null);
 
   useEffect(() => {
     Promise.all([listSentences(), listTracks(), listEnglish(), loadProgress()])
@@ -70,16 +67,6 @@ export default function App(): ReactElement {
     });
   };
 
-  const playFrom = (no: number): void => {
-    setPlayNo(no);
-    setTab("player");
-  };
-
-  const initialIndex = Math.max(
-    0,
-    tracks.findIndex((track) => track === trackFor(playNo ?? 0, tracks)),
-  );
-
   return (
     <main className="app">
       <nav role="tablist">
@@ -96,21 +83,9 @@ export default function App(): ReactElement {
         ))}
       </nav>
       {error !== null && <p role="alert">{error}</p>}
-      {tab === "player" && (
-        <Player
-          key={playNo ?? "none"}
-          sentences={sentences}
-          tracks={tracks}
-          initialIndex={initialIndex}
-        />
-      )}
+      {tab === "player" && <Player sentences={sentences} tracks={tracks} />}
       {tab === "browse" && (
-        <Browse
-          sentences={sentences}
-          tracks={tracks}
-          english={english}
-          onPlay={playFrom}
-        />
+        <Browse sentences={sentences} tracks={tracks} english={english} />
       )}
       {tab === "quiz" && (
         <Quiz

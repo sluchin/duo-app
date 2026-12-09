@@ -5,18 +5,16 @@ import {
   type Sentence,
   type Track,
 } from "../../services/tauriApi";
-import { filterSentences, trackFor } from "../../utils/duo";
+import { filterSentences } from "../../utils/duo";
 
 /** {@link Browse} のプロパティ. */
 export interface BrowseProps {
   /** 例文の一覧. */
   sentences: Sentence[];
-  /** 音声の一覧 (どの例文に音声があるかを知るため). */
+  /** 音声の一覧 (セクションの範囲を知るため). */
   tracks: Track[];
   /** 例文ごとの、英語だけの音声 (和訳を読まない). */
   english: EnglishClip[];
-  /** 「音声」を押したとき (例文の番号). 例文を含む音声を、「再生」の画面で開く. */
-  onPlay: (no: number) => void;
 }
 
 /**
@@ -32,7 +30,6 @@ export function Browse({
   sentences,
   tracks,
   english,
-  onPlay,
 }: BrowseProps): ReactElement {
   const [query, setQuery] = useState("");
   const [section, setSection] = useState("");
@@ -106,15 +103,6 @@ export function Browse({
                     >
                       <path d="M8 5v14l11-7z" fill="currentColor" />
                     </svg>
-                  </button>
-                )}
-                {trackFor(sentence.no, tracks) && (
-                  <button
-                    type="button"
-                    aria-label={`${sentence.no} の音声を開く`}
-                    onClick={() => onPlay(sentence.no)}
-                  >
-                    音声
                   </button>
                 )}
               </div>

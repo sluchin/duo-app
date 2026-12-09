@@ -42,18 +42,11 @@ describe("App", () => {
     );
   });
 
-  it("正常系: 閲覧で「音声」を押すと、その音声の再生へ移ること", async () => {
+  it("正常系: 閲覧のタブで、例文の一覧を出すこと", async () => {
     mockBackend();
     render(<App />);
     await userEvent.click(screen.getByRole("tab", { name: "閲覧" }));
-    await userEvent.click(
-      await screen.findByRole("button", { name: "4 の音声を開く" }),
-    );
-    expect(screen.getByRole("tab", { name: "再生" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    expect(screen.getByText("Natto smells awful.")).toBeInTheDocument();
+    expect(await screen.findByText("4 件")).toBeInTheDocument();
   });
 
   it("正常系: 暗記テストの結果を保存すること", async () => {

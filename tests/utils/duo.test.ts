@@ -5,20 +5,10 @@ import {
   sectionRanges,
   recordResult,
   sentencesOf,
-  trackFor,
 } from "@/utils/duo";
 import { EMPTY, SENTENCES, TRACKS } from "../fixtures";
 
-describe("trackFor / sentencesOf", () => {
-  it("正常系: 番号を含む範囲の音声を返すこと", () => {
-    expect(trackFor(2, TRACKS)).toBe(TRACKS[0]);
-    expect(trackFor(3, TRACKS)).toBe(TRACKS[1]);
-  });
-
-  it("境界: 範囲に無い番号は undefined", () => {
-    expect(trackFor(99, TRACKS)).toBeUndefined();
-  });
-
+describe("sentencesOf", () => {
   it("正常系: 音声が読む例文を取り出すこと", () => {
     expect(sentencesOf(TRACKS[0], SENTENCES).map((s) => s.no)).toEqual([1, 2]);
   });
