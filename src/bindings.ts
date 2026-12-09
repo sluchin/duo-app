@@ -41,6 +41,14 @@ export const commands = {
 	 */
 	listEnglish: () => __TAURI_INVOKE<EnglishClip[]>("list_english"),
 	/**
+	 *  例文ごとの, 単語と熟語を, 番号の昇順で返します.
+	 * 
+	 *  # Returns
+	 * 
+	 *  単語と熟語の一覧. 形が違うときは, [`Err`] (表示用の理由).
+	 */
+	listWords: () => __TAURI_INVOKE<SentenceWords[]>("list_words"),
+	/**
 	 *  暗記テストの記録を返します.
 	 * 
 	 *  # Arguments
@@ -140,6 +148,14 @@ export type Sentence = {
 	japanese: string,
 };
 
+/**  例文 1 つの, 単語と熟語. */
+export type SentenceWords = {
+	/**  例文の番号. */
+	no: number,
+	/**  単語と熟語 (例文に出てくる順). */
+	words: Word[],
+};
+
 /**  音声のファイル 1 つが読む, 例文の範囲. */
 export type Track = {
 	/**  セクションの番号 (ファイル名の先頭). */
@@ -150,5 +166,15 @@ export type Track = {
 	end: number,
 	/**  音声ファイルの絶対パス. */
 	path: string,
+};
+
+/**  例文に出てくる, 単語か熟語 1 つ. */
+export type Word = {
+	/**  見出し語 (単語は原形. 熟語は, `take care of` のような形). */
+	word: string,
+	/**  例文の中での意味. */
+	meaning: string,
+	/**  熟語か (単語なら `false`). */
+	idiom: boolean,
 };
 

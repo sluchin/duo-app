@@ -20,6 +20,28 @@ pub struct Sentence {
     pub japanese: String,
 }
 
+/// 例文に出てくる, 単語か熟語 1 つ.
+#[derive(Serialize, Type, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct Word {
+    /// 見出し語 (単語は原形. 熟語は, `take care of` のような形).
+    pub word: String,
+    /// 例文の中での意味.
+    pub meaning: String,
+    /// 熟語か (単語なら `false`).
+    pub idiom: bool,
+}
+
+/// 例文 1 つの, 単語と熟語.
+#[derive(Serialize, Type, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SentenceWords {
+    /// 例文の番号.
+    pub no: u32,
+    /// 単語と熟語 (例文に出てくる順).
+    pub words: Vec<Word>,
+}
+
 /// 音声のファイル 1 つが読む, 例文の範囲.
 #[derive(Serialize, Type, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -118,6 +140,48 @@ pub fn parse_sentences(text: &str) -> Result<Vec<Sentence>, String> {
     }
     sentences.sort_by_key(|sentence| sentence.no);
     Ok(sentences)
+}
+
+/// `words.json` の, 単語か熟語 1 つ (キーを短くして, ファイルを小さくしている).
+#[derive(Deserialize)]
+struct RawWord {
+    /// 見出し語.
+    w: String,
+    /// 意味.
+    m: String,
+    /// 熟語か.
+    i: bool,
+}
+
+/// 単語と熟語のファイル (`data/words.json`) を読みます.
+///
+/// # Arguments
+///
+/// * `text` - ファイルの中身 (`{"<例文の番号>": [{"w": 見出し語, "m": 意味, "i": 熟語か}, ...], ...}`).
+///
+/// # Returns
+///
+/// 例文の番号の昇順の一覧. 形が違うときは, [`Err`] (表示用の理由).
+pub fn parse_words(text: &str) -> Result<Vec<SentenceWords>, String> {
+    let raw: std::collections::BTreeMap<String, Vec<RawWord>> =
+        serde_json::from_str(text).map_err(|e| format!("Could not read the words: {e}"))?;
+    let mut all = Vec::new();
+    for (key, words) in raw {
+        let no = key
+            .parse()
+            .map_err(|_| format!("Could not read the sentence number: {key:?}"))?;
+        let words = words
+            .into_iter()
+            .map(|word| Word {
+                word: word.w,
+                meaning: word.m,
+                idiom: word.i,
+            })
+            .collect();
+        all.push(SentenceWords { no, words });
+    }
+    all.sort_by_key(|entry| entry.no);
+    Ok(all)
 }
 
 /// 音声のファイル名から, 読む範囲を取り出します.

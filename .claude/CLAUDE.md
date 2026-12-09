@@ -15,8 +15,8 @@ DUO 3.0 (英語の例文集) の、音声の再生、例文の閲覧、暗記テ
 
 ## プロジェクト構成
 
-- `data/`: private のリポジトリ `duo-data` の submodule (著作物なので, このリポジトリに含めない). `data/sentences.txt`: 例文 (アプリに同梱). `data/audio/<セクション>/`: 音声 (ogg. Git LFS で管理する. 実体を取得するのは `release.yml` と `mobile.yml` だけ). workflow は, Secrets の `DUO_DATA_TOKEN` で submodule を取得する.
-- `src/`: フロントエンド. `features/` (player, browse, quiz), `services/tauriApi.ts` (IPC の呼び出し), `utils/duo.ts` (例文と音声の対応, 検索, 出題).
+- `data/`: private のリポジトリ `duo-data` の submodule (著作物なので, このリポジトリに含めない). `data/sentences.txt`: 例文 (アプリに同梱). `data/words.json`: 例文ごとの単語と熟語 (アプリに同梱). `data/audio/<セクション>/`: 音声 (ogg. Git LFS で管理する. 実体を取得するのは `release.yml` と `mobile.yml` だけ). workflow は, Secrets の `DUO_DATA_TOKEN` で submodule を取得する.
+- `src/`: フロントエンド. `features/` (player, browse, quiz, detail), `services/tauriApi.ts` (IPC の呼び出し), `utils/duo.ts` (例文と音声の対応, 検索, 出題).
 - `src-tauri/src/duo.rs`: 例文と音声の読み込み, 記録の保存 (Tauri に依存しない. テストする). `commands/` は薄い IPC の入口 (`#[cfg(not(tarpaulin_include))]`).
 - テストは `tests/` (フロントエンド), `src-tauri/tests/` (バックエンド. 非公開の関数は `tests/unit/` を子モジュールとして組み込む).
 

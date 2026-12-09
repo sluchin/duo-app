@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactElement } from "react";
 import log from "loglevel";
 import { Browse } from "./features/browse/Browse";
+import { Detail } from "./features/detail/Detail";
 import { Player } from "./features/player/Player";
 import { Quiz } from "./features/quiz/Quiz";
 import { usePersistentState } from "./utils/storage";
@@ -9,11 +10,13 @@ import {
   listEnglish,
   listSentences,
   listTracks,
+  listWords,
   loadProgress,
   saveProgress,
   type EnglishClip,
   type Progress,
   type Sentence,
+  type SentenceWords,
   type Track,
 } from "./services/tauriApi";
 
@@ -46,16 +49,37 @@ export default function App(): ReactElement {
   const [sentences, setSentences] = useState<Sentence[]>([]);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [english, setEnglish] = useState<EnglishClip[]>([]);
+  const [words, setWords] = useState<SentenceWords[]>([]);
+  // 詳細を開いている例文の番号 (開いていなければ null). 保存して, 開き直しても戻す.
+  const [detail, setDetail] = usePersistentState<number | null>(
+    "detail",
+    null,
+    (value): value is number | null =>
+      value === null || typeof value === "number",
+  );
   const [progress, setProgress] = useState<Progress>({ records: [] });
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([listSentences(), listTracks(), listEnglish(), loadProgress()])
+    Promise.all([
+      listSentences(),
+      listTracks(),
+      listEnglish(),
+      listWords(),
+      loadProgress(),
+    ])
       .then(
-        ([loadedSentences, loadedTracks, loadedEnglish, loadedProgress]) => {
+        ([
+          loadedSentences,
+          loadedTracks,
+          loadedEnglish,
+          loadedWords,
+          loadedProgress,
+        ]) => {
           setSentences(loadedSentences);
           setTracks(loadedTracks);
           setEnglish(loadedEnglish);
+          setWords(loadedWords);
           setProgress(loadedProgress);
         },
       )
@@ -73,9 +97,13 @@ export default function App(): ReactElement {
     });
   };
 
+  // 詳細を開いている例文 (データを読み込む前や, 無い番号のときは, 開かない).
+  const opened = sentences.findIndex((sentence) => sentence.no === detail);
+  const openedWords = words.find((entry) => entry.no === detail)?.words ?? [];
+
   return (
     <main className="app">
-      <nav role="tablist">
+      <nav role="tablist" hidden={opened >= 0}>
         {TABS.map(({ id, label }) => (
           <button
             key={id}
@@ -90,13 +118,23 @@ export default function App(): ReactElement {
       </nav>
       {error !== null && <p role="alert">{error}</p>}
       {/* 閉じたタブも作ったままにして, 画面の状態 (選択, 入力, 再生) を保つ. */}
-      <div role="tabpanel" hidden={tab !== "player"}>
-        <Player sentences={sentences} tracks={tracks} />
+      {opened >= 0 && (
+        <Detail
+          sentence={sentences[opened]}
+          words={openedWords}
+          hasPrevious={opened > 0}
+          hasNext={opened < sentences.length - 1}
+          onBack={() => setDetail(null)}
+          onMove={(step) => setDetail(sentences[opened + step].no)}
+        />
+      )}
+      <div role="tabpanel" hidden={opened >= 0 || tab !== "player"}>
+        <Player sentences={sentences} tracks={tracks} onOpen={setDetail} />
       </div>
-      <div role="tabpanel" hidden={tab !== "browse"}>
+      <div role="tabpanel" hidden={opened >= 0 || tab !== "browse"}>
         <Browse sentences={sentences} tracks={tracks} english={english} />
       </div>
-      <div role="tabpanel" hidden={tab !== "quiz"}>
+      <div role="tabpanel" hidden={opened >= 0 || tab !== "quiz"}>
         <Quiz
           sentences={sentences}
           tracks={tracks}

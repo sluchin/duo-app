@@ -2,7 +2,7 @@
 
 use duo_app::duo::{
     list_english_in, list_tracks_in, load_progress_from, parse_sentences, parse_track_name,
-    progress_path, save_progress_to, Progress, Record,
+    parse_words, progress_path, save_progress_to, Progress, Record,
 };
 
 /// 番号つきの英文と和訳を, タブで分けて読めること (BOM, CRLF, 引用符つきの行を含む).
@@ -146,5 +146,42 @@ fn test_bundled_sentences_cover_one_to_560() {
     for (index, sentence) in sentences.iter().enumerate() {
         assert_eq!(sentence.no as usize, index + 1);
         assert!(!sentence.english.is_empty() && !sentence.japanese.is_empty());
+    }
+}
+
+/// 単語と熟語を, 例文の番号の昇順で読めること.
+#[test]
+fn test_parse_words_sorts_by_number() {
+    let text = r#"{"10":[{"w":"take care of","m":"世話をする","i":true}],"2":[{"w":"respect","m":"尊重する","i":false}]}"#;
+    let all = parse_words(text).unwrap();
+    assert_eq!(all.len(), 2);
+    assert_eq!(all[0].no, 2);
+    assert_eq!(all[0].words[0].word, "respect");
+    assert_eq!(all[0].words[0].meaning, "尊重する");
+    assert!(!all[0].words[0].idiom);
+    assert_eq!(all[1].no, 10);
+    assert!(all[1].words[0].idiom);
+}
+
+/// 形が違うとき (壊れた JSON, 番号でないキー) は, 失敗すること.
+#[test]
+fn test_parse_words_rejects_a_broken_file() {
+    assert!(parse_words("{broken").unwrap_err().contains("words"));
+    let error = parse_words(r#"{"x":[]}"#).unwrap_err();
+    assert!(error.contains("sentence number"), "{error}");
+}
+
+/// 同梱する単語と熟語 (`data/words.json`) が, 1 から 560 の例文のすべてにあること.
+#[test]
+fn test_bundled_words_cover_one_to_560() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/words.json");
+    let all = parse_words(&std::fs::read_to_string(path).unwrap()).unwrap();
+    assert_eq!(all.len(), 560);
+    for (index, entry) in all.iter().enumerate() {
+        assert_eq!(entry.no as usize, index + 1);
+        assert!(!entry.words.is_empty());
+        for word in &entry.words {
+            assert!(!word.word.is_empty() && !word.meaning.is_empty());
+        }
     }
 }

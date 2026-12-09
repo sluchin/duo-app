@@ -57,6 +57,7 @@ npm run tauri:dev
 duo-app/
 ├── data/                     アプリに同梱するデータ (submodule: duo-data)
 │   ├── sentences.txt         例文 (UTF-8, 1 行に 1 文。英文と和訳をタブで区切る)
+│   ├── words.json            例文ごとの、単語と熟語 (見出し語、意味、熟語か)
 │   ├── audio/                音声 (ogg。Git LFS で管理する)
 │   └── english/              例文ごとの、英語だけの音声 (`001.ogg` から `560.ogg`。Git LFS で管理する)
 ├── scripts/import-audio.sh   音声の取り込み
@@ -81,6 +82,7 @@ duo-app/
 | :--- | :--- |
 | `list_sentences()` | 同梱した `data/sentences.txt` を読んで、例文 (`no`、`english`、`japanese`) を番号の昇順で返す |
 | `list_english()` | 同梱した `data/english/` の音声を、例文の番号 (`no`、`path`) の昇順で返す。音声が無ければ空 |
+| `list_words()` | 同梱した `data/words.json` を読んで、例文ごとの単語と熟語 (`no`、`words` の `word`、`meaning`、`idiom`) を番号の昇順で返す |
 | `list_tracks()` | 同梱した `data/audio/` の音声を、読む範囲 (`section`、`start`、`end`、`path`) の順で返す。音声が無ければ空 |
 | `load_progress()` | 暗記テストの記録を返す。無ければ空 |
 | `save_progress(progress)` | 暗記テストの記録を保存する |

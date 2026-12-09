@@ -99,9 +99,46 @@ audio {
   gap: 6px;
 }
 
-.player .sentences {
-  padding-left: 0;
-  list-style: decimal inside;
+button.link {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+button.link:hover {
+  color: #0969da;
+  text-decoration: underline;
+}
+
+.detail .english {
+  font-size: 1.2em;
+}
+
+.detail-controls {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.dictionary > div {
+  display: flex;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid #8883;
+}
+
+.dictionary dt {
+  flex: none;
+  min-width: 10em;
+  font-weight: bold;
+}
+
+.dictionary dd {
+  margin: 0;
 }
 
 .no {

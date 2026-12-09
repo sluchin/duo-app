@@ -2,6 +2,7 @@ import type {
   EnglishClip,
   Progress,
   Sentence,
+  SentenceWords,
   Track,
 } from "@/services/tauriApi";
 
@@ -32,6 +33,17 @@ export const TRACKS: Track[] = [
 export const ENGLISH: EnglishClip[] = [
   { no: 1, path: "/data/english/001.ogg" },
   { no: 3, path: "/data/english/003.ogg" },
+];
+
+/** テスト用の、単語と熟語 (例文 2 だけ). */
+export const WORDS: SentenceWords[] = [
+  {
+    no: 2,
+    words: [
+      { word: "take it easy", meaning: "気楽にやる", idiom: true },
+      { word: "easy", meaning: "楽な", idiom: false },
+    ],
+  },
 ];
 
 /** 空の記録. */

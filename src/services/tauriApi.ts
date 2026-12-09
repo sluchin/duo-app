@@ -5,6 +5,7 @@ import type {
   FrontendLogEntry,
   Progress,
   Sentence,
+  SentenceWords,
   Track,
 } from "../bindings";
 
@@ -15,7 +16,9 @@ export type {
   LogLevel,
   Progress,
   Sentence,
+  SentenceWords,
   Track,
+  Word,
 } from "../bindings";
 
 /**
@@ -25,6 +28,15 @@ export type {
  */
 export function listSentences(): Promise<Sentence[]> {
   return commands.listSentences();
+}
+
+/**
+ * 例文ごとの, 単語と熟語を取得します.
+ *
+ * @returns 番号の昇順の一覧. 失敗した場合は, エラーの文字列で拒否する.
+ */
+export function listWords(): Promise<SentenceWords[]> {
+  return commands.listWords();
 }
 
 /** フロントエンドの資源に同梱した音声の一覧 (Android と iOS 向けのビルドが作る). */

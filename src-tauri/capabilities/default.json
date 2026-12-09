@@ -10,6 +10,7 @@
     "allow-list-sentences",
     "allow-list-tracks",
     "allow-list-english",
+    "allow-list-words",
     "allow-load-progress",
     "allow-save-progress",
     "allow-log-frontend-message"

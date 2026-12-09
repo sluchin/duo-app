@@ -9,6 +9,7 @@ const COMMANDS: &[&str] = &[
     "list_sentences",
     "list_tracks",
     "list_english",
+    "list_words",
     "load_progress",
     "save_progress",
     "log_frontend_message",

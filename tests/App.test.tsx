@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { invoke } from "@tauri-apps/api/core";
 import App from "@/App";
-import { EMPTY, ENGLISH, SENTENCES, TRACKS } from "./fixtures";
+import { EMPTY, ENGLISH, SENTENCES, TRACKS, WORDS } from "./fixtures";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -18,6 +18,7 @@ function mockBackend(overrides: Record<string, () => unknown> = {}): void {
     list_sentences: () => SENTENCES,
     list_tracks: () => TRACKS,
     list_english: () => ENGLISH,
+    list_words: () => WORDS,
     load_progress: () => EMPTY,
     save_progress: () => null,
     log_frontend_message: () => null,
@@ -117,5 +118,44 @@ describe("App", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "記録を保存できませんでした: disk full",
     );
+  });
+
+  it("正常系: 再生の英文を押すと詳細に移り、辞書のように単語と熟語を出し、戻れること", async () => {
+    mockBackend();
+    render(<App />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Take it easy." }),
+    );
+    expect(screen.getByText("No.2")).toBeInTheDocument();
+    expect(screen.getByText("気楽にやる")).toBeInTheDocument();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    // 次の例文 (単語の情報が無い) と、前の例文へ.
+    await userEvent.click(screen.getByRole("button", { name: "次の例文" }));
+    expect(screen.getByText("No.3")).toBeInTheDocument();
+    expect(screen.getByText("単語の情報はありません。")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "前の例文" }));
+    expect(screen.getByText("No.2")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "戻る" }));
+    expect(screen.queryByText("No.2")).not.toBeInTheDocument();
+    expect(screen.getByRole("tablist")).toBeVisible();
+  });
+
+  it("正常系: 詳細を開いたまま、アプリを開き直すと、同じ詳細が戻ること", async () => {
+    mockBackend();
+    const first = render(<App />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Take it easy." }),
+    );
+    first.unmount();
+    render(<App />);
+    expect(await screen.findByText("No.2")).toBeInTheDocument();
+  });
+
+  it("境界: 保存した詳細の番号が、例文に無いときは、開かないこと", async () => {
+    localStorage.setItem("duo-app:detail", "999");
+    mockBackend();
+    render(<App />);
+    expect(await screen.findByText("4 件")).toBeInTheDocument();
+    expect(screen.queryByText("No.999")).not.toBeInTheDocument();
   });
 });

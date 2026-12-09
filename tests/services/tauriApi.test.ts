@@ -5,6 +5,7 @@ import {
   listEnglish,
   listSentences,
   listTracks,
+  listWords,
   loadProgress,
   logFrontendMessage,
   saveProgress,
@@ -25,6 +26,7 @@ describe("tauriApi", () => {
     await listSentences();
     await listTracks();
     await listEnglish();
+    await listWords();
     await loadProgress();
     await saveProgress({ records: [] });
     await logFrontendMessage([]);
@@ -32,6 +34,7 @@ describe("tauriApi", () => {
       "list_sentences",
       "list_tracks",
       "list_english",
+      "list_words",
       "load_progress",
       "save_progress",
       "log_frontend_message",

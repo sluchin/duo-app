@@ -12,18 +12,24 @@ export interface PlayerProps {
   sentences: Sentence[];
   /** 音声の一覧 (読む範囲の順). */
   tracks: Track[];
+  /** 例文の英文を押したとき (例文の番号). 例文の詳細を開く. */
+  onOpen: (no: number) => void;
 }
 
 /**
  * 音声を再生する画面.
  *
  * セクションを選んで, 再生, 一時停止, くり返し, 速さの変更ができる. セクションの音声 (ファイル) は, 続けて再生し, 終わると次のセクションへ進む.
- * 選んだセクションの例文を, 下に出す (再生中の音声が読む例文は, 目立たせる. 和訳は隠せる).
+ * 選んだセクションの例文を, 番号つきで下に出す (英文を押すと, 例文の詳細を開く. 再生中の音声が読む例文は, 目立たせる. 和訳は隠せる).
  *
  * @param props - プロパティ.
  * @returns 画面.
  */
-export function Player({ sentences, tracks }: PlayerProps): ReactElement {
+export function Player({
+  sentences,
+  tracks,
+  onOpen,
+}: PlayerProps): ReactElement {
   // 選んだ音声, くり返し, 速さ, 和訳の表示は, 保存して, 開き直しても戻す.
   const [stored, setIndex] = usePersistentState("player.index", 0, isNumber);
   const [loop, setLoop] = usePersistentState("player.loop", false, isBoolean);
@@ -151,11 +157,21 @@ export function Player({ sentences, tracks }: PlayerProps): ReactElement {
         {shown.map((sentence) => (
           <li
             key={sentence.no}
-            value={sentence.no}
             aria-current={current.has(sentence.no) ? "true" : undefined}
           >
-            <p className="english">{sentence.english}</p>
-            {!hideJapanese && <p className="japanese">{sentence.japanese}</p>}
+            <span className="no">{sentence.no}</span>
+            <div>
+              <p className="english">
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => onOpen(sentence.no)}
+                >
+                  {sentence.english}
+                </button>
+              </p>
+              {!hideJapanese && <p className="japanese">{sentence.japanese}</p>}
+            </div>
           </li>
         ))}
       </ol>
