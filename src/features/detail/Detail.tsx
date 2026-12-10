@@ -1,10 +1,16 @@
-import { useRef, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import {
   audioUrl,
   type EnglishClip,
   type Sentence,
   type Word,
 } from "../../services/tauriApi";
+import {
+  cancelSpeech,
+  speak,
+  speechSupported,
+  type SpeechLang,
+} from "../../utils/speech";
 
 /** {@link Detail} のプロパティ. */
 export interface DetailProps {
@@ -32,6 +38,8 @@ interface Entry {
   meaning: string;
   /** 品詞. */
   pos: string;
+  /** 発音記号. */
+  pronunciation: string;
   /** この単語を使う熟語. */
   idioms: Word[];
 }
@@ -56,6 +64,7 @@ function groupWords(words: Word[]): { entries: Entry[]; rest: Word[] } {
         word: word.word,
         meaning: word.meaning,
         pos: word.pos,
+        pronunciation: word.pronunciation,
         idioms: [],
       });
     }
@@ -72,6 +81,7 @@ function groupWords(words: Word[]): { entries: Entry[]; rest: Word[] } {
       word: word.head,
       meaning: word.headMeaning,
       pos: word.headPos,
+      pronunciation: word.headPronunciation,
       idioms: [],
     };
     if (!entries.includes(entry)) {
@@ -95,7 +105,12 @@ function EntryList({ entries }: { entries: Entry[] }): ReactElement {
         <div key={entry.word}>
           <dt>
             {entry.word}
-            {entry.pos !== "" && <span className="pos">{entry.pos}</span>}
+            <span className="ipa">/{entry.pronunciation}/</span>
+            {entry.pos !== "" && (
+              <span className="pos" title={entry.pos} aria-label={entry.pos}>
+                {entry.pos[0]}
+              </span>
+            )}
           </dt>
           <dd>
             {entry.meaning}
@@ -138,9 +153,11 @@ function IdiomList({ idioms }: { idioms: Word[] }): ReactElement {
 /**
  * 例文の詳細の画面.
  *
- * 英文と和訳のあとに, 例文に出てくる単語を, 辞書のように (見出し語, 品詞, 意味で) 出す.
+ * 英文と和訳のあとに, 例文に出てくる単語を, 辞書のように (見出し語, 発音記号, 品詞, 意味で) 出す.
  * 熟語は, 中心になる単語の下に, 意味とともに入れる (中心のない熟語は, 「熟語」に分ける).
  * 英語だけの音声があれば, 再生マークのボタンで鳴らす.
+ * 「全部」のボタンは, 英文に続けて, 和訳, 単語と意味, 熟語と意味を, 端末の読み上げで順に鳴らす (読み上げが使えないときは出さない).
+ * 品詞は, 一文字 (名, 動, 形 など) で出す (全体の名前は, 長押しの表示と, 読み上げ用の名前).
  *
  * @param props - プロパティ.
  * @returns 画面.
@@ -156,6 +173,73 @@ export function Detail({
 }: DetailProps): ReactElement {
   const audio = useRef<HTMLAudioElement>(null);
   const { entries, rest } = groupWords(words);
+  // 鳴らしているもの (英文だけ, 全部). 止めると, 進行中の再生の続きを捨てる.
+  const [mode, setMode] = useState<"english" | "all" | null>(null);
+  const run = useRef(0);
+
+  // 画面を閉じる (別の例文へ移る) ときは, 読み上げを止める.
+  useEffect(
+    () => () => {
+      run.current += 1;
+      if (speechSupported()) {
+        cancelSpeech();
+      }
+    },
+    [],
+  );
+
+  const stop = (): void => {
+    run.current += 1;
+    (audio.current as HTMLAudioElement).pause();
+    if (speechSupported()) {
+      cancelSpeech();
+    }
+    setMode(null);
+  };
+
+  // 英語だけの音声を鳴らして, 終わるまで待つ.
+  const playClip = (path: string): Promise<void> =>
+    new Promise((resolve) => {
+      // ボタンを押せるときは、`<audio>` が描画済み.
+      const element = audio.current as HTMLAudioElement;
+      element.src = audioUrl(path);
+      element.onended = () => resolve();
+      element.onerror = () => resolve();
+      void element.play();
+    });
+
+  // 英文 (音声があれば音声) から, 全部なら, 和訳, 単語と意味, 熟語と意味の順に鳴らす.
+  const start = async (all: boolean): Promise<void> => {
+    run.current += 1;
+    const id = run.current;
+    setMode(all ? "all" : "english");
+    if (clip) {
+      await playClip(clip.path);
+    } else {
+      await speak(sentence.english, "en-US");
+    }
+    if (all) {
+      const script: [string, SpeechLang][] = [[sentence.japanese, "ja-JP"]];
+      for (const entry of entries) {
+        script.push([entry.word, "en-US"], [entry.meaning, "ja-JP"]);
+        for (const idiom of entry.idioms) {
+          script.push([idiom.word, "en-US"], [idiom.meaning, "ja-JP"]);
+        }
+      }
+      for (const idiom of rest) {
+        script.push([idiom.word, "en-US"], [idiom.meaning, "ja-JP"]);
+      }
+      for (const [text, lang] of script) {
+        if (run.current !== id) {
+          return;
+        }
+        await speak(text, lang);
+      }
+    }
+    if (run.current === id) {
+      setMode(null);
+    }
+  };
   return (
     <section className="detail">
       <div className="detail-controls">
@@ -180,29 +264,32 @@ export function Detail({
           <button
             type="button"
             className="play"
-            aria-label="英語を再生"
-            onClick={() => {
-              // ボタンを押せるときは、`<audio>` が描画済み.
-              const element = audio.current as HTMLAudioElement;
-              element.src = audioUrl(clip.path);
-              void element.play();
-            }}
+            aria-label={mode === "english" ? "英語を止める" : "英語を再生"}
+            onClick={() => (mode === "english" ? stop() : void start(false))}
           >
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-              <path d="M8 5v14l11-7z" fill="currentColor" />
+              <path
+                d={mode === "english" ? "M6 6h12v12H6z" : "M8 5v14l11-7z"}
+                fill="currentColor"
+              />
             </svg>
+          </button>
+        )}
+        {speechSupported() && (
+          <button
+            type="button"
+            className="play"
+            aria-label={mode === "all" ? "全部を止める" : "全部を再生"}
+            onClick={() => (mode === "all" ? stop() : void start(true))}
+          >
+            {mode === "all" ? "■ 全部" : "▶ 全部"}
           </button>
         )}
       </p>
       <audio ref={audio} />
       <p className="japanese">{sentence.japanese}</p>
       {words.length === 0 && <p className="empty">単語の情報はありません。</p>}
-      {entries.length > 0 && (
-        <section>
-          <h3>単語</h3>
-          <EntryList entries={entries} />
-        </section>
-      )}
+      {entries.length > 0 && <EntryList entries={entries} />}
       {rest.length > 0 && (
         <section>
           <h3>熟語</h3>

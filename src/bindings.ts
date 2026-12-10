@@ -184,5 +184,9 @@ export type Word = {
 	headMeaning: string,
 	/**  中心になる単語の品詞 (`head` が空なら空). */
 	headPos: string,
+	/**  発音記号 (IPA. 単語だけ. 熟語は空). */
+	pronunciation: string,
+	/**  中心になる単語の発音記号 (`head` が空なら空). */
+	headPronunciation: string,
 };
 

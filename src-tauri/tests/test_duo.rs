@@ -152,7 +152,7 @@ fn test_bundled_sentences_cover_one_to_560() {
 /// 単語と熟語を, 例文の番号の昇順で読めること.
 #[test]
 fn test_parse_words_sorts_by_number() {
-    let text = r#"{"10":[{"w":"take care of","m":"世話をする","i":true,"h":"care","hm":"世話","hp":"名詞"}],"2":[{"w":"respect","m":"尊重する","i":false,"p":"動詞"}]}"#;
+    let text = r#"{"10":[{"w":"take care of","m":"世話をする","i":true,"h":"care","hm":"世話","hp":"名詞","hr":"kɛr"}],"2":[{"w":"respect","m":"尊重する","i":false,"p":"動詞","r":"rɪˈspɛkt"}]}"#;
     let all = parse_words(text).unwrap();
     assert_eq!(all.len(), 2);
     assert_eq!(all[0].no, 2);
@@ -167,6 +167,9 @@ fn test_parse_words_sorts_by_number() {
     assert_eq!(all[1].words[0].head_meaning, "世話");
     assert_eq!(all[1].words[0].head_pos, "名詞");
     assert_eq!(all[0].words[0].head, "");
+    assert_eq!(all[0].words[0].pronunciation, "rɪˈspɛkt");
+    assert_eq!(all[1].words[0].head_pronunciation, "kɛr");
+    assert_eq!(all[1].words[0].pronunciation, "");
 }
 
 /// 形が違うとき (壊れた JSON, 番号でないキー) は, 失敗すること.
@@ -194,6 +197,9 @@ fn test_bundled_words_cover_one_to_560() {
             assert_eq!(word.head.is_empty(), word.head_meaning.is_empty());
             assert_eq!(word.head.is_empty(), word.head_pos.is_empty());
             assert!(word.idiom || word.head.is_empty(), "{}", word.word);
+            // 発音記号は、単語と、熟語の中心の単語にある.
+            assert_eq!(word.pronunciation.is_empty(), word.idiom, "{}", word.word);
+            assert_eq!(word.head.is_empty(), word.head_pronunciation.is_empty());
         }
     }
 }

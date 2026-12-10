@@ -128,7 +128,8 @@ describe("App", () => {
     );
     expect(screen.getByText("No.2")).toBeInTheDocument();
     expect(screen.getByText("気楽にやる")).toBeInTheDocument();
-    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    // 詳細を開いていても、タブは出す (どのタブも選ばれない).
+    expect(screen.getByRole("tablist")).toBeVisible();
     // 次の例文 (単語の情報が無い) と、前の例文へ.
     await userEvent.click(screen.getByRole("button", { name: "次の例文" }));
     expect(screen.getByText("No.3")).toBeInTheDocument();
@@ -138,6 +139,20 @@ describe("App", () => {
     await userEvent.click(screen.getByRole("button", { name: "戻る" }));
     expect(screen.queryByText("No.2")).not.toBeInTheDocument();
     expect(screen.getByRole("tablist")).toBeVisible();
+  });
+
+  it("正常系: 詳細を開いたまま、閲覧のタブを押すと、詳細を閉じて閲覧を開くこと", async () => {
+    mockBackend();
+    render(<App />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Take it easy." }),
+    );
+    await userEvent.click(screen.getByRole("tab", { name: "閲覧" }));
+    expect(screen.queryByText("No.2")).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "閲覧" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
   });
 
   it("正常系: 詳細を開いたまま、アプリを開き直すと、同じ詳細が戻ること", async () => {

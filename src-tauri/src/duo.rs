@@ -38,6 +38,10 @@ pub struct Word {
     pub head_meaning: String,
     /// 中心になる単語の品詞 (`head` が空なら空).
     pub head_pos: String,
+    /// 発音記号 (IPA. 単語だけ. 熟語は空).
+    pub pronunciation: String,
+    /// 中心になる単語の発音記号 (`head` が空なら空).
+    pub head_pronunciation: String,
 }
 
 /// 例文 1 つの, 単語と熟語.
@@ -171,13 +175,19 @@ struct RawWord {
     /// 中心になる単語の品詞.
     #[serde(default)]
     hp: String,
+    /// 発音記号 (単語だけ).
+    #[serde(default)]
+    r: String,
+    /// 中心になる単語の発音記号.
+    #[serde(default)]
+    hr: String,
 }
 
 /// 単語と熟語のファイル (`data/words.json`) を読みます.
 ///
 /// # Arguments
 ///
-/// * `text` - ファイルの中身 (`{"<例文の番号>": [{"w": 見出し語, "m": 意味, "i": 熟語か, "p": 品詞, "h": 熟語の中心の単語, "hm": その意味, "hp": その品詞}, ...], ...}`).
+/// * `text` - ファイルの中身 (`{"<例文の番号>": [{"w": 見出し語, "m": 意味, "i": 熟語か, "p": 品詞, "h": 熟語の中心の単語, "hm": その意味, "hp": その品詞, "r": 発音記号, "hr": 中心の単語の発音記号}, ...], ...}`).
 ///
 /// # Returns
 ///
@@ -200,6 +210,8 @@ pub fn parse_words(text: &str) -> Result<Vec<SentenceWords>, String> {
                 head: word.h,
                 head_meaning: word.hm,
                 head_pos: word.hp,
+                pronunciation: word.r,
+                head_pronunciation: word.hr,
             })
             .collect();
         all.push(SentenceWords { no, words });

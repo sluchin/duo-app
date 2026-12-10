@@ -207,10 +207,23 @@ button.secondary {
   font-weight: 600;
 }
 
-.dictionary .pos {
+.dictionary .ipa {
   margin-left: 8px;
-  font-size: 0.8em;
   font-weight: normal;
+  color: #8b949e;
+}
+
+.dictionary .pos {
+  display: inline-block;
+  margin-left: 8px;
+  width: 1.4em;
+  height: 1.4em;
+  border: 1px solid #8b949e;
+  border-radius: 50%;
+  font-size: 0.75em;
+  font-weight: normal;
+  line-height: 1.4em;
+  text-align: center;
   color: #8b949e;
 }
 

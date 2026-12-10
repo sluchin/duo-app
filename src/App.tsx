@@ -103,14 +103,18 @@ export default function App(): ReactElement {
 
   return (
     <main className="app">
-      <nav role="tablist" hidden={opened >= 0}>
+      <nav role="tablist">
         {TABS.map(({ id, label }) => (
           <button
             key={id}
             type="button"
             role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
+            aria-selected={opened < 0 && tab === id}
+            onClick={() => {
+              // 詳細を開いているときは、閉じて、選んだタブを開く.
+              setDetail(null);
+              setTab(id);
+            }}
           >
             {label}
           </button>

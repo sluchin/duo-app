@@ -145,15 +145,73 @@ describe("Browse", () => {
     expect(audio.getAttribute("src")).toBe("asset:///data/english/001.ogg");
   });
 
+  it("正常系: 「くり返す」にチェックを入れると、鳴らし終えた例文を、もう一度鳴らすこと", async () => {
+    const { container } = renderBrowse();
+    const audio = container.querySelector("audio") as HTMLAudioElement;
+    await userEvent.click(screen.getByLabelText("くり返す"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "3 の英語を再生" }),
+    );
+    fireEvent.ended(audio);
+    expect(audio.getAttribute("src")).toBe("asset:///data/english/003.ogg");
+    expect(
+      screen.getByRole("button", { name: "3 の英語を止める" }),
+    ).toBeInTheDocument();
+    expect(audio.play).toHaveBeenCalledTimes(2);
+  });
+
+  it("正常系: 「連続」と「くり返す」では、最後の例文のあとで、最初の例文から鳴らし直すこと", async () => {
+    const { container } = renderBrowse();
+    const audio = container.querySelector("audio") as HTMLAudioElement;
+    await userEvent.click(screen.getByLabelText("連続"));
+    await userEvent.click(screen.getByLabelText("くり返す"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "3 の英語を再生" }),
+    );
+    fireEvent.ended(audio);
+    expect(audio.getAttribute("src")).toBe("asset:///data/english/001.ogg");
+  });
+
+  it("境界: 「くり返す」でも、鳴らしている例文が絞り込みで消えたら、鳴らし直さないこと", async () => {
+    const { container } = renderBrowse();
+    const audio = container.querySelector("audio") as HTMLAudioElement;
+    await userEvent.click(screen.getByLabelText("くり返す"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "3 の英語を再生" }),
+    );
+    await userEvent.type(screen.getByLabelText("検索"), "Take");
+    fireEvent.ended(audio);
+    expect(audio.play).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole("button", { name: /止める/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("正常系: 速さを変えると、鳴らす音声に当てること。次に鳴らす音声にも当てること", async () => {
+    const { container } = renderBrowse();
+    const audio = container.querySelector("audio") as HTMLAudioElement;
+    await userEvent.selectOptions(screen.getByLabelText("速さ"), "1.5");
+    expect(audio.playbackRate).toBe(1.5);
+    audio.playbackRate = 1;
+    await userEvent.click(
+      screen.getByRole("button", { name: "1 の英語を再生" }),
+    );
+    expect(audio.playbackRate).toBe(1.5);
+  });
+
   it("正常系: 検索語と、セクションと、「連続」を保存して、開き直すと戻ること", async () => {
     const first = renderBrowse();
     await userEvent.type(screen.getByLabelText("検索"), "natto");
     await userEvent.selectOptions(screen.getByLabelText("セクション"), "3");
     await userEvent.click(screen.getByLabelText("連続"));
+    await userEvent.click(screen.getByLabelText("くり返す"));
+    await userEvent.selectOptions(screen.getByLabelText("速さ"), "0.75");
     first.unmount();
     renderBrowse();
     expect(screen.getByLabelText("検索")).toHaveValue("natto");
     expect(screen.getByLabelText("セクション")).toHaveValue("3");
     expect(screen.getByLabelText("連続")).toBeChecked();
+    expect(screen.getByLabelText("くり返す")).toBeChecked();
+    expect(screen.getByLabelText("速さ")).toHaveValue("0.75");
   });
 });

@@ -7,6 +7,7 @@ import {
 } from "../../services/tauriApi";
 import { filterSentences } from "../../utils/duo";
 import { isBoolean, isString, usePersistentState } from "../../utils/storage";
+import { RATES } from "../player/Player";
 
 /** {@link Browse} のプロパティ. */
 export interface BrowseProps {
@@ -24,7 +25,9 @@ export interface BrowseProps {
  * 英文と和訳の一覧を, セクションと検索語 (英文, 和訳, 番号) で絞れる.
  * 英語だけの音声がある例文には, 再生マークのボタン (英語だけを鳴らす) を出す.
  * 「連続」にチェックを入れると, 押した例文から, 表示している例文を, 続けて鳴らす (もう一度押すと止まる).
- * 検索語, セクション, 「連続」は, 保存して, 開き直しても戻す.
+ * 「くり返す」にチェックを入れると, 鳴らし終えた例文を, もう一度鳴らす (「連続」のときは, 最後の例文のあとで, 最初の例文から鳴らし直す).
+ * 速さは, 再生の画面と同じ選びかたで変えられる.
+ * 検索語, セクション, 「連続」, 「くり返す」, 速さは, 保存して, 開き直しても戻す.
  *
  * @param props - プロパティ.
  * @returns 画面.
@@ -44,6 +47,12 @@ export function Browse({
     "browse.continuous",
     false,
     isBoolean,
+  );
+  const [loop, setLoop] = usePersistentState("browse.loop", false, isBoolean);
+  const [rate, setRate] = usePersistentState(
+    "browse.rate",
+    1,
+    (value): value is number => RATES.includes(value as number),
   );
   // 鳴らしている例文の番号.
   const [playing, setPlaying] = useState<number | null>(null);
@@ -69,10 +78,17 @@ export function Browse({
     playingItem.current?.scrollIntoView({ block: "nearest" });
   }, [playing]);
 
+  // 選んだ速さを当てる (音声が替わると、速さが戻る).
+  useEffect(() => {
+    // `<audio>` は、常に描画している.
+    (audio.current as HTMLAudioElement).playbackRate = rate;
+  }, [rate]);
+
   const play = (clip: EnglishClip): void => {
     // ボタンを押せるときは、`<audio>` が描画済み.
     const element = audio.current as HTMLAudioElement;
     element.src = audioUrl(clip.path);
+    element.playbackRate = rate;
     void element.play();
     setPlaying(clip.no);
   };
@@ -88,8 +104,16 @@ export function Browse({
     const next = continuous
       ? shown.slice(at + 1).find((sentence) => clips.has(sentence.no))
       : undefined;
+    // 「くり返す」: 「連続」なら最初の例文から, でなければ同じ例文を, もう一度鳴らす.
+    const again = loop
+      ? continuous
+        ? shown.find((sentence) => clips.has(sentence.no))
+        : shown[at]
+      : undefined;
     if (at >= 0 && next) {
       play(clips.get(next.no) as EnglishClip);
+    } else if (at >= 0 && again) {
+      play(clips.get(again.no) as EnglishClip);
     } else {
       setPlaying(null);
     }
@@ -123,6 +147,27 @@ export function Browse({
           onChange={(event) => setContinuous(event.target.checked)}
         />
         連続
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={loop}
+          onChange={(event) => setLoop(event.target.checked)}
+        />
+        くり返す
+      </label>
+      <label>
+        速さ
+        <select
+          value={rate}
+          onChange={(event) => setRate(Number(event.target.value))}
+        >
+          {RATES.map((r) => (
+            <option key={r} value={r}>
+              {r}x
+            </option>
+          ))}
+        </select>
       </label>
       <p className="count">{shown.length} 件</p>
       <ul className="sentences">
