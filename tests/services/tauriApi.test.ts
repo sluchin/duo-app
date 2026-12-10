@@ -44,9 +44,10 @@ describe("tauriApi", () => {
     });
   });
 
-  it("正常系: 音声のパスを URL にすること。資源の URL (/audio/) は、そのまま", () => {
+  it("正常系: 音声のパスを URL にすること。資源の URL (/audio/, /english/) は、そのまま", () => {
     expect(audioUrl("/a.ogg")).toBe("asset:///a.ogg");
     expect(audioUrl("/audio/01-1-2.m4a")).toBe("/audio/01-1-2.m4a");
+    expect(audioUrl("/english/001.m4a")).toBe("/english/001.m4a");
   });
 
   describe("listTracks (モバイル向けの音声)", () => {

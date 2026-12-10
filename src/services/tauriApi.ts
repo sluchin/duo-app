@@ -101,14 +101,16 @@ export async function saveProgress(progress: Progress): Promise<void> {
 }
 
 /**
- * 音声のファイルのパス (デスクトップ) か、フロントエンドの資源の URL (`/audio/...`) を, `<audio>` の `src` に使える URL にします.
+ * 音声のファイルのパス (デスクトップ) か、フロントエンドの資源の URL (`/audio/...`, `/english/...`) を, `<audio>` の `src` に使える URL にします.
  *
  * @param path - 音声ファイルの絶対パス.
  * @returns URL.
  */
 export function audioUrl(path: string): string {
-  // フロントエンドの資源 (`/audio/...`) は、そのまま URL になる.
-  return path.startsWith("/audio/") ? path : convertFileSrc(path);
+  // フロントエンドの資源 (`/audio/...`, `/english/...`) は、そのまま URL になる.
+  return path.startsWith("/audio/") || path.startsWith("/english/")
+    ? path
+    : convertFileSrc(path);
 }
 
 /**
