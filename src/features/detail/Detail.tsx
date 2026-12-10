@@ -24,44 +24,122 @@ export interface DetailProps {
   onMove: (step: -1 | 1) => void;
 }
 
+/** 単語 1 つと、その単語を使う熟語. */
+interface Entry {
+  /** 見出し語. */
+  word: string;
+  /** 意味. */
+  meaning: string;
+  /** 品詞. */
+  pos: string;
+  /** この単語を使う熟語. */
+  idioms: Word[];
+}
+
 /**
- * 単語と熟語の一覧 (辞書のように, 見出し語と意味を並べる).
+ * 単語ごとに、その単語を使う熟語をまとめる.
  *
- * @param props - 見出しと, 一覧.
- * @returns 一覧. 1 つも無ければ何も出さない.
+ * 熟語は、中心になる単語の下に入れる. 例文に、その単語がなければ、熟語に付けた意味と品詞で、単語を足す.
+ * 中心になる単語がない熟語は、`rest` に分ける.
+ *
+ * @param words - 例文の単語と熟語.
+ * @returns 単語ごとのまとまりと、中心のない熟語.
  */
-function WordList({
-  title,
-  words,
-}: {
-  title: string;
-  words: Word[];
-}): ReactElement | null {
-  if (words.length === 0) {
-    return null;
+function groupWords(words: Word[]): { entries: Entry[]; rest: Word[] } {
+  const entries: Entry[] = [];
+  const rest: Word[] = [];
+  const find = (word: string): Entry | undefined =>
+    entries.find((entry) => entry.word.toLowerCase() === word.toLowerCase());
+  for (const word of words) {
+    if (!word.idiom) {
+      entries.push({
+        word: word.word,
+        meaning: word.meaning,
+        pos: word.pos,
+        idioms: [],
+      });
+    }
   }
+  for (const word of words) {
+    if (!word.idiom) {
+      continue;
+    }
+    if (word.head === "") {
+      rest.push(word);
+      continue;
+    }
+    const entry = find(word.head) ?? {
+      word: word.head,
+      meaning: word.headMeaning,
+      pos: word.headPos,
+      idioms: [],
+    };
+    if (!entries.includes(entry)) {
+      entries.push(entry);
+    }
+    entry.idioms.push(word);
+  }
+  return { entries, rest };
+}
+
+/**
+ * 単語の一覧 (辞書のように, 見出し語, 品詞, 意味を並べ, 単語の下に, その単語を使う熟語を入れる).
+ *
+ * @param props - 一覧.
+ * @returns 一覧.
+ */
+function EntryList({ entries }: { entries: Entry[] }): ReactElement {
   return (
-    <section>
-      <h3>{title}</h3>
-      <dl className="dictionary">
-        {words.map((word) => (
-          <div key={word.word}>
-            <dt>
-              {word.word}
-              {word.pos !== "" && <span className="pos">{word.pos}</span>}
-            </dt>
-            <dd>{word.meaning}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
+    <dl className="dictionary">
+      {entries.map((entry) => (
+        <div key={entry.word}>
+          <dt>
+            {entry.word}
+            {entry.pos !== "" && <span className="pos">{entry.pos}</span>}
+          </dt>
+          <dd>
+            {entry.meaning}
+            {entry.idioms.length > 0 && (
+              <dl className="idioms">
+                {entry.idioms.map((idiom) => (
+                  <div key={idiom.word}>
+                    <dt>{idiom.word}</dt>
+                    <dd>{idiom.meaning}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * 中心になる単語のない熟語の一覧.
+ *
+ * @param props - 一覧.
+ * @returns 一覧.
+ */
+function IdiomList({ idioms }: { idioms: Word[] }): ReactElement {
+  return (
+    <dl className="dictionary">
+      {idioms.map((idiom) => (
+        <div key={idiom.word}>
+          <dt>{idiom.word}</dt>
+          <dd>{idiom.meaning}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
 /**
  * 例文の詳細の画面.
  *
- * 英文と和訳のあとに, 例文に出てくる単語と熟語を, 辞書のように (見出し語, 単語の品詞, 意味で) 出す.
+ * 英文と和訳のあとに, 例文に出てくる単語を, 辞書のように (見出し語, 品詞, 意味で) 出す.
+ * 熟語は, 中心になる単語の下に, 意味とともに入れる (中心のない熟語は, 「熟語」に分ける).
  * 英語だけの音声があれば, 再生マークのボタンで鳴らす.
  *
  * @param props - プロパティ.
@@ -77,6 +155,7 @@ export function Detail({
   onMove,
 }: DetailProps): ReactElement {
   const audio = useRef<HTMLAudioElement>(null);
+  const { entries, rest } = groupWords(words);
   return (
     <section className="detail">
       <div className="detail-controls">
@@ -118,8 +197,18 @@ export function Detail({
       <audio ref={audio} />
       <p className="japanese">{sentence.japanese}</p>
       {words.length === 0 && <p className="empty">単語の情報はありません。</p>}
-      <WordList title="単語" words={words.filter((word) => !word.idiom)} />
-      <WordList title="熟語" words={words.filter((word) => word.idiom)} />
+      {entries.length > 0 && (
+        <section>
+          <h3>単語</h3>
+          <EntryList entries={entries} />
+        </section>
+      )}
+      {rest.length > 0 && (
+        <section>
+          <h3>熟語</h3>
+          <IdiomList idioms={rest} />
+        </section>
+      )}
     </section>
   );
 }

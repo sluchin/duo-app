@@ -178,5 +178,11 @@ export type Word = {
 	idiom: boolean,
 	/**  品詞 (`名詞`, `動詞` など. 例文の中での品詞. 熟語は空). */
 	pos: string,
+	/**  熟語の中心になる単語 (単語や、中心の無い熟語は空). */
+	head: string,
+	/**  中心になる単語の意味 (`head` が空なら空). */
+	headMeaning: string,
+	/**  中心になる単語の品詞 (`head` が空なら空). */
+	headPos: string,
 };
 

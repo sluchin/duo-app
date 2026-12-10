@@ -192,6 +192,21 @@ button.secondary {
   background: #8881;
 }
 
+.dictionary .idioms {
+  margin: 4px 0 0;
+  padding-left: 12px;
+  border-left: 3px solid #8883;
+}
+
+.dictionary .idioms > div {
+  border-bottom: none;
+}
+
+.dictionary .idioms dt {
+  min-width: 8em;
+  font-weight: 600;
+}
+
 .dictionary .pos {
   margin-left: 8px;
   font-size: 0.8em;

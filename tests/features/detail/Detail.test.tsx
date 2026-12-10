@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Detail } from "@/features/detail/Detail";
 import { ENGLISH, SENTENCES, WORDS } from "../../fixtures";
@@ -26,19 +26,31 @@ function renderDetail(
 }
 
 describe("Detail", () => {
-  it("正常系: 番号、英文、和訳と、単語と熟語を、見出し語と意味で出すこと", () => {
+  it("正常系: 単語を見出し語と意味で出し、熟語は中心の単語の下に入れること", () => {
     renderDetail();
     expect(screen.getByText("No.2")).toBeInTheDocument();
     expect(screen.getByText("Take it easy.")).toBeInTheDocument();
     expect(screen.getByText("気楽にいこう。")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "単語" })).toBeInTheDocument();
+    // 例文にない中心の単語 (take) は、熟語に付けた意味と品詞で足す.
+    const take = screen.getByText("take").closest("div") as HTMLElement;
+    expect(within(take).getByText("動詞")).toBeInTheDocument();
+    expect(within(take).getByText("取る")).toBeInTheDocument();
+    expect(within(take).getByText("take it easy")).toBeInTheDocument();
+    expect(within(take).getByText("気楽にやる")).toBeInTheDocument();
+    // 例文にある単語 (easy) は、その単語の下に、熟語を入れる (大文字小文字は区別しない).
+    const easy = screen.getByText("easy").closest("div") as HTMLElement;
+    expect(within(easy).getByText("楽な")).toBeInTheDocument();
+    expect(within(easy).getByText("easy does it")).toBeInTheDocument();
+    // 品詞は、単語にだけ出す.
+    expect(screen.getAllByText(/詞$/)).toHaveLength(2);
+  });
+
+  it("正常系: 中心の単語がない熟語は、「熟語」にまとめること", () => {
+    renderDetail();
     expect(screen.getByRole("heading", { name: "熟語" })).toBeInTheDocument();
-    expect(screen.getByText("take it easy")).toBeInTheDocument();
-    expect(screen.getByText("気楽にやる")).toBeInTheDocument();
-    expect(screen.getByText("楽な")).toBeInTheDocument();
-    // 単語には品詞を出し、熟語には出さない.
-    expect(screen.getByText("形容詞")).toBeInTheDocument();
-    expect(screen.getAllByText(/詞$/)).toHaveLength(1);
+    expect(screen.getByText("so far")).toBeInTheDocument();
+    expect(screen.getByText("今までのところ")).toBeInTheDocument();
   });
 
   it("正常系: 「戻る」と、前後の例文への移動を渡すこと", async () => {
@@ -58,7 +70,7 @@ describe("Detail", () => {
     expect(screen.getByRole("button", { name: "次の例文" })).toBeDisabled();
   });
 
-  it("境界: 単語だけ、熟語だけのときは、その見出しだけを出すこと。無いときは、案内を出すこと", () => {
+  it("境界: 単語だけのときは「熟語」を出さず、無いときは案内を出すこと", () => {
     const { unmount } = renderDetail({ words: [WORDS[0].words[1]] });
     expect(screen.getByRole("heading", { name: "単語" })).toBeInTheDocument();
     expect(
@@ -70,6 +82,14 @@ describe("Detail", () => {
     expect(
       screen.queryByRole("heading", { name: "単語" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("境界: 熟語だけで、中心の単語がないときは、「単語」を出さないこと", () => {
+    renderDetail({ words: [WORDS[0].words[2]] });
+    expect(
+      screen.queryByRole("heading", { name: "単語" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "熟語" })).toBeInTheDocument();
   });
 
   it("正常系: 英語だけの音声があれば、再生のボタンで、その音声を鳴らすこと", async () => {

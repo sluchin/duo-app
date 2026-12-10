@@ -32,6 +32,12 @@ pub struct Word {
     pub idiom: bool,
     /// 品詞 (`名詞`, `動詞` など. 例文の中での品詞. 熟語は空).
     pub pos: String,
+    /// 熟語の中心になる単語 (単語や、中心の無い熟語は空).
+    pub head: String,
+    /// 中心になる単語の意味 (`head` が空なら空).
+    pub head_meaning: String,
+    /// 中心になる単語の品詞 (`head` が空なら空).
+    pub head_pos: String,
 }
 
 /// 例文 1 つの, 単語と熟語.
@@ -156,13 +162,22 @@ struct RawWord {
     /// 品詞 (熟語は無い).
     #[serde(default)]
     p: String,
+    /// 熟語の中心になる単語 (無ければ空).
+    #[serde(default)]
+    h: String,
+    /// 中心になる単語の意味.
+    #[serde(default)]
+    hm: String,
+    /// 中心になる単語の品詞.
+    #[serde(default)]
+    hp: String,
 }
 
 /// 単語と熟語のファイル (`data/words.json`) を読みます.
 ///
 /// # Arguments
 ///
-/// * `text` - ファイルの中身 (`{"<例文の番号>": [{"w": 見出し語, "m": 意味, "i": 熟語か, "p": 品詞}, ...], ...}`).
+/// * `text` - ファイルの中身 (`{"<例文の番号>": [{"w": 見出し語, "m": 意味, "i": 熟語か, "p": 品詞, "h": 熟語の中心の単語, "hm": その意味, "hp": その品詞}, ...], ...}`).
 ///
 /// # Returns
 ///
@@ -182,6 +197,9 @@ pub fn parse_words(text: &str) -> Result<Vec<SentenceWords>, String> {
                 meaning: word.m,
                 idiom: word.i,
                 pos: word.p,
+                head: word.h,
+                head_meaning: word.hm,
+                head_pos: word.hp,
             })
             .collect();
         all.push(SentenceWords { no, words });
